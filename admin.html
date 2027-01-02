@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>盼之代售 - 客服后台管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --primary: #f50032; --bg: #f4f6f9; --sidebar: #1e222d; --text: #333; --border: #e6e8eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { width: 100%; overflow-x: hidden; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; min-height: 100dvh; }
+        .sidebar { width: 220px; background: var(--sidebar); color: #fff; padding: 20px 0; flex-shrink: 0; }
+        .logo { text-align: center; font-size: 20px; font-weight: bold; padding-bottom: 20px; border-bottom: 1px solid #2d3240; margin-bottom: 15px; color: var(--primary); }
+        .nav-item { padding: 14px 25px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 15px; color: #a0a8b8; transition: 0.2s; }
+        .nav-item.active, .nav-item:hover { background: #2a3042; color: #fff; border-left: 4px solid var(--primary); }
+        .main { flex: 1; padding: 25px; overflow-y: auto; min-width: 0; width: 100%; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .header h1 { font-size: 21px; }
+        .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 16px; }
+        .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-generate { background: #10b981; color: #fff; }
+        .btn-qr { background: #0f172a; color: #fff; }
+        .btn-chat { background: #3b82f6; color: #fff; }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-pay { background: #d97706; color: #fff; }
+        .link-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .link-box { display: flex; gap: 10px; align-items: center; background: #f8f9fa; padding: 10px 12px; border-radius: 8px; border: 1px dashed #ccc; margin-top: 12px; flex-wrap: wrap; }
+        .link-box input { flex: 1; min-width: 200px; border: none; background: transparent; font-size: 13px; color: #333; outline: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+        th { background: #f8f9fa; font-weight: 600; color: #666; }
+        .room-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 4px; vertical-align: middle; }
+        .badge-pub { font-size: 11px; background: #fff0f3; color: #f50032; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+        .badge-sold { font-size: 11px; background: #dcfce7; color: #16a34a; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+        .status-badge { padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .status-online { background: #dcfce7; color: #16a34a; }
+        .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); z-index: 1000; justify-content: center; align-items: center; padding: 12px; }
+        .chat-modal-content { background: #fff; width: 460px; max-width: 100%; height: 640px; max-height: 92dvh; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.22); }
+        .chat-header { background: var(--sidebar); color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .chat-header-info { min-width: 0; flex: 1; }
+        .chat-header-info strong { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .chat-messages {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #dbe8c8;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%235b7c4f' stroke-opacity='0.14' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 34c0-7 6-12 14-12s14 5 14 12-6 12-14 12c-2 0-4-.4-6-1l-8 4 2-7c-1.3-2.3-2-5-2-8z'/%3E%3Ccircle cx='120' cy='36' r='10'/%3E%3Cpath d='M116 34h.01M124 34h.01M115 40c2 2.2 8 2.2 10 0'/%3E%3Cpath d='M78 88l8-6 10 7-4 12H82l-4-13z'/%3E%3Cpath d='M28 118l10-10 10 10-10 10-10-10z'/%3E%3Cpath d='M138 114c0-4 3.5-7 7.5-7 2.2 0 4.2 1 5.5 2.7 1.3-1.7 3.3-2.7 5.5-2.7 4 0 7.5 3 7.5 7 0 6.5-13 14-13 14s-13-7.5-13-14z'/%3E%3Cpath d='M68 150c6-8 18-8 24 0'/%3E%3Ccircle cx='80' cy='140' r='2.5'/%3E%3Cpath d='M118 154l16-8-6 16-3-5-7-3z'/%3E%3C/g%3E%3C/svg%3E"),
+                linear-gradient(135deg, #d7e7c0 0%, #c6dfb2 35%, #a8cfa5 68%, #98c5ad 100%);
+            background-repeat: repeat, no-repeat;
+            background-size: 180px 180px, cover;
+            background-position: 0 0, center;
+        }
+        .msg-row { max-width: 82%; display: flex; flex-direction: column; gap: 2px; }
+        .msg-row.user { align-self: flex-start; }
+        .msg-row.admin { align-self: flex-end; align-items: flex-end; }
+        .msg-bubble { padding: 9px 12px; border-radius: 12px; font-size: 14px; line-height: 1.45; word-break: break-word; box-shadow: 0 1px 2px rgba(27, 51, 32, 0.14); }
+        .msg-user { background: #fff; color: #333; border-bottom-left-radius: 4px; }
+        .msg-admin { background: #eeffde; color: #111827; border-bottom-right-radius: 4px; }
+        .msg-meta { font-size: 11px; color: rgba(31, 56, 36, 0.75); padding: 0 4px; display: inline-flex; align-items: center; gap: 5px; }
+        .chat-toolbar { padding: 6px 10px 0; background: #fff; border-top: 1px solid var(--border); display: flex; gap: 6px; overflow-x: auto; }
+        .chat-input-area { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: #fff; display: flex; gap: 6px; align-items: center; }
+        .chat-input-area input { flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid #ddd; border-radius: 8px; outline: none; font-size: 14px; }
+        .chat-img-preview { max-width: 180px; max-height: 180px; border-radius: 6px; display: block; cursor: zoom-in; }
+        .orders-crad { background: #fff; border-radius: 8px; padding: 8px; border: 1px solid #eee; width: 205px; max-width: 100%; color: #333; }
+        .orders-crad .title1 { font-size: 13px; margin: 0 0 4px 0; font-weight: bold; line-height: 1.35; }
+        .image-info { display: flex; gap: 8px; align-items: center; }
+        .image-info img { width: 46px; height: 46px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+        .info-text1 { font-size: 11px; color: #666; margin: 0; line-height: 1.35; white-space: pre-line; }
+        .info-Price { font-size: 14px; color: var(--primary); font-weight: bold; margin: 3px 0 0 0; }
+        .order-card-shot { display: block; width: 100%; max-height: 110px; object-fit: cover; border-radius: 6px; margin-top: 6px; border: 1px solid #f0f0f0; }
+        .pay-card { width: 248px; max-width: 100%; background: #fff; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px; color: #111827; }
+        .pay-card-title { font-size: 13px; font-weight: 700; color: #b45309; margin-bottom: 6px; }
+        .pay-card-amount { font-size: 18px; font-weight: 800; color: var(--primary); margin: 2px 0 6px; }
+        .pay-card-steps { font-size: 12px; color: #374151; line-height: 1.55; word-break: break-all; }
+
+        .qr-modal-card { background: #fff; width: 100%; max-width: 320px; border-radius: 14px; padding: 18px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+        .qr-box-wrap { display: inline-flex; align-items: center; justify-content: center; padding: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; margin: 12px 0; min-width: 224px; min-height: 224px; }
+        .qr-box-wrap img, .qr-box-wrap canvas { display: block; margin: 0 auto; max-width: 200px; height: auto; }
+        .qr-url-preview { font-size: 11px; color: #6b7280; word-break: break-all; background: #f8f9fa; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; text-align: left; }
+
+        .order-modal-card { background: #fff; width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto; border-radius: 14px; padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+        .order-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .order-tab { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #4b5563; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .order-tab.active { background: #fff5f7; border-color: #f50032; color: #f50032; }
+        .order-footer-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .order-footer-btns .btn { flex: 1; min-width: 96px; }
+
+        #adminImageLightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; align-items: center; justify-content: center; padding: 16px; }
+        #adminImageLightbox img { max-width: 100%; max-height: 88dvh; object-fit: contain; border-radius: 8px; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; padding: 8px 10px; display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 200; }
+            .logo { border-bottom: none; padding: 0 6px 0 2px; margin: 0; font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+            .nav-item { padding: 7px 10px; font-size: 12px; white-space: nowrap; border-left: none !important; border-radius: 6px; gap: 5px; }
+            .main { padding: 10px; }
+            .header { margin-bottom: 12px; }
+            .header h1 { font-size: 16px; }
+            .header .btn { padding: 6px 10px; font-size: 12px; }
+            .card { padding: 12px; border-radius: 10px; }
+            .link-actions { flex-direction: column; }
+            .link-actions .btn { width: 100%; padding: 10px; font-size: 14px; }
+            .link-box input { min-width: 100%; font-size: 12px; }
+            .link-box .btn { width: 100%; }
+
+            table, thead, tbody, tr, td { display: block; width: 100%; }
+            thead { display: none; }
+            tr { background: #fff; border: 1px solid #eceef2; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+            td { padding: 4px 0; border-bottom: none; font-size: 13px; word-break: break-all; }
+            td:first-child { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+            td:nth-child(2) { color: #666; font-size: 12px; }
+            td:nth-child(3) { display: none; }
+            td:last-child { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #eceef2; }
+            .row-actions .btn { flex: 1; padding: 7px 10px; font-size: 12px; }
+
+            .modal#chatModal { padding: 0; }
+            .chat-modal-content { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+            .qr-modal-card { max-width: 92vw; padding: 16px; }
+            .order-modal-card { max-width: 96vw; padding: 14px; }
+            .order-footer-btns .btn { font-size: 12px; padding: 9px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <input type="file" id="adminImageInput" accept="image/*" style="display:none;" onchange="handleAdminImageSelect(event)">
+    <div id="adminImageLightbox" onclick="closeAdminLightbox()">
+        <img id="adminLightboxImg" src="" alt="大图预览" onclick="event.stopPropagation()">
+    </div>
+
+    <div class="sidebar">
+        <div class="logo"><i class="fas fa-shield-alt"></i> 盼之后台</div>
+        <div class="nav-item active" onclick="switchTab('sessions', this)"><i class="fas fa-comments"></i> 客户会话</div>
+        <div class="nav-item" onclick="switchTab('links', this)"><i class="fas fa-link"></i> 生成链接</div>
+    </div>
+
+    <div class="main">
+        <div id="tab-sessions">
+            <div class="header">
+                <h1>客户会话列表</h1>
+                <div>
+                    <button class="btn btn-primary" onclick="fetchRooms()"><i class="fas fa-sync-alt"></i> 刷新</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>房间号 / 客户标识</th>
+                            <th>最新消息预览</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roomTableBody">
+                        <tr><td colspan="4" style="text-align:center;color:#999;">正在加载会话数据...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-links" style="display:none;">
+            <div class="header"><h1>生成客户专属链接</h1></div>
+            <div class="card">
+                <p style="color:#666;font-size:13px;line-height:1.5;margin-bottom:12px;">点击下方按钮生成带独立房间号的客户链接，支持生成标准可识别二维码供客户扫码；客户上架商品后可在对应房间聊天页点击「发订单」发送已发布或已卖出订单。</p>
+                <div class="link-actions">
+                    <button class="btn btn-generate" onclick="generateNewClientLink()"><i class="fas fa-magic"></i> 立即生成新链接</button>
+                    <button class="btn btn-qr" onclick="openQrModalForGenerator()"><i class="fas fa-qrcode"></i> 生成二维码</button>
+                </div>
+                <div class="link-box">
+                    <input type="text" id="generatorLinkInput" readonly placeholder="点击上方按钮生成链接">
+                    <button class="btn btn-primary" onclick="copyInputLink('generatorLinkInput')"><i class="fas fa-copy"></i> 复制</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="qrModal" onclick="if(event.target===this) closeQrModal()">
+        <div class="qr-modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:15px;">客户专属链接二维码</strong>
+                <button type="button" onclick="closeQrModal()" style="border:none;background:none;font-size:22px;color:#6b7280;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+            <div class="qr-box-wrap">
+                <div id="qrCodeContainer"></div>
+            </div>
+            <div class="qr-url-preview" id="qrUrlPreview"></div>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="downloadQrPng()">下载图片</button>
+                <button type="button" class="btn btn-primary" style="flex:1;" onclick="closeQrModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="chatModal">
+        <div class="chat-modal-content">
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <strong id="chatModalTitle">与客户对话</strong>
+                    <div id="chatSyncTag" style="font-size:11px;color:#86efac;">● 实时同步中</div>
+                </div>
+                <div class="chat-header-actions">
+                    <button type="button" class="btn btn-generate" style="padding:5px 9px;font-size:12px;" onclick="openAdminSendOrderModal()"><i class="fas fa-file-invoice-dollar"></i> 发订单</button>
+                    <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:12px;" onclick="closeChatModal()">关闭</button>
+                </div>
+            </div>
+            <div class="chat-messages" id="adminChatMessages"></div>
+            <div class="chat-toolbar">
+                <button type="button" class="btn btn-pay" style="padding:5px 10px;font-size:12px;" onclick="openWithdrawAmountModal()"><i class="fas fa-wallet"></i> 设置提现金额</button>
+            </div>
+            <div class="chat-input-area">
+                <button type="button" class="btn btn-secondary" style="padding:8px 10px;" title="发送图片" onclick="triggerAdminImageSelect()"><i class="fas fa-image"></i></button>
+                <input type="text" id="adminReplyInput" placeholder="输入客服回复..." onkeydown="if(event.key==='Enter') sendAdminReply()">
+                <button type="button" class="btn btn-primary" style="padding:8px 12px;" onclick="sendAdminReply()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="withdrawAmountModal" onclick="if(event.target===this) closeWithdrawAmountModal()">
+        <div class="qr-modal-card" style="text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <strong style="font-size:15px;color:#111827;">设置提现金额</strong>
+                <button type="button" onclick="closeWithdrawAmountModal()" style="border:none;background:none;font-size:22px;color:#6b7280;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+            <label for="withdrawAmountInput" style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px;">提现金额（元）</label>
+            <input type="number" id="withdrawAmountInput" placeholder="请输入提现金额，例如 1280" min="0.01" step="0.01" style="width:100%;height:40px;border:1px solid #d1d5db;border-radius:8px;padding:0 12px;font-size:15px;outline:none;margin-bottom:14px;" onkeydown="if(event.key==='Enter') confirmSendWithdrawRequest()">
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeWithdrawAmountModal()">取消</button>
+                <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmSendWithdrawRequest()">发送给客户</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="adminOrderModal" onclick="if(event.target===this) closeAdminOrderModal()">
+        <div class="order-modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="margin:0;font-size:15px;color:#111827;">发送商品订单</h3>
+                <button type="button" onclick="closeAdminOrderModal()" style="border:none;background:none;font-size:22px;color:#6b7280;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+            <div class="order-tabs">
+                <button type="button" class="order-tab active" id="tabPublishedGoods" onclick="switchOrderModalTab('published')">已发布 (<span id="publishedCount">0</span>)</button>
+                <button type="button" class="order-tab" id="tabSoldGoods" onclick="switchOrderModalTab('sold')">已卖出 (<span id="soldCount">0</span>)</button>
+            </div>
+            <div id="adminRoomGoodsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+            <div class="order-footer-btns">
+                <button type="button" class="btn btn-secondary" onclick="closeAdminOrderModal()">取消</button>
+                <button type="button" id="markSoldRoomOrderBtn" class="btn btn-generate" onclick="markSelectedGoodsSold()">改为我卖出</button>
+                <button type="button" id="confirmSendRoomOrderBtn" class="btn btn-primary" onclick="confirmSendRoomOrder()">生成编码并发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://gizyqxsnjxftblfeeuce.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_GyxOr6KearpQkRAJO9l87w_rzQTZNOh';
+        const STORAGE_BUCKET = 'chat-images';
+        const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const ORDER_CONFIG_PREFIX = '[ORDER_CONFIG]';
+        const PUBLISHED_MSG_PREFIX = '[USER_PUBLISHED_GOODS]';
+        const ROOM_META_PREFIX = '[ROOM_META]';
+        const GOODS_SOLD_PREFIX = '[GOODS_SOLD]';
+        const READ_RECEIPT_PREFIX = '[READ_RECEIPT]';
+        const PAYMENT_REQUEST_PREFIX = '[PAYMENT_REQUEST_CARD]';
+        const PAYMENT_SUBMITTED_PREFIX = '[PAYMENT_SUBMITTED]';
+
+        let currentChatRoom = null;
+        let renderedAdminMsgIds = new Set();
+        let lastAdminMsgId = 0;
+        let isSyncingAdminRoom = false;
+        let adminChannel = null;
+        let adminPollTimer = null;
+        let currentRoomPublishedGoods = [];
+        let currentRoomSoldGoods = [];
+        let currentOrderTab = 'published';
+        let selectedRoomGoodsIndex = 0;
+
+        function escapeHtml(text) {
+            return String(text || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+        function isImageUrlText(str) {
+            return /^https?:\/\/.+/i.test(str) && /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(str);
+        }
+        function isHiddenMetaText(rawText) {
+            const s = String(rawText || '');
+            return s.startsWith(ORDER_CONFIG_PREFIX)
+                || s.startsWith(PUBLISHED_MSG_PREFIX)
+                || s.startsWith(ROOM_META_PREFIX)
+                || s.startsWith(GOODS_SOLD_PREFIX)
+                || s.startsWith(READ_RECEIPT_PREFIX);
+        }
+        function tryParseWithPrefix(rawText, prefix) {
+            const s = String(rawText || '');
+            if (!s.startsWith(prefix)) return null;
+            try { return JSON.parse(s.slice(prefix.length)); } catch (e) { return null; }
+        }
+        function tryParsePublishedGoods(rawText) { return tryParseWithPrefix(rawText, PUBLISHED_MSG_PREFIX); }
+        function tryParseSoldGoods(rawText) { return tryParseWithPrefix(rawText, GOODS_SOLD_PREFIX); }
+        function generateGoodsCode7() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 7; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            return code;
+        }
+        function formatTime(iso) {
+            const d = iso ? new Date(iso) : new Date();
+            if (Number.isNaN(d.getTime())) return '';
+            const p = n => String(n).padStart(2, '0');
+            return `${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+
+        function renderStandardQr(url) {
+            const container = document.getElementById('qrCodeContainer');
+            container.innerHTML = '';
+            if (typeof QRCode === 'function') {
+                new QRCode(container, {
+                    text: String(url || ''),
+                    width: 200,
+                    height: 200,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                const img = document.createElement('img');
+                img.width = 200;
+                img.height = 200;
+                img.alt = '二维码';
+                img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(url);
+                container.appendChild(img);
+            }
+        }
+
+        function openQrModalForGenerator() {
+            let link = (document.getElementById('generatorLinkInput').value || '').trim();
+            if (!link) {
+                generateNewClientLink();
+                link = (document.getElementById('generatorLinkInput').value || '').trim();
+            }
+            document.getElementById('qrUrlPreview').textContent = link;
+            renderStandardQr(link);
+            document.getElementById('qrModal').style.display = 'flex';
+        }
+        function closeQrModal() { document.getElementById('qrModal').style.display = 'none'; }
+        function downloadQrPng() {
+            const container = document.getElementById('qrCodeContainer');
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            let dataUrl = '';
+            if (canvas) dataUrl = canvas.toDataURL('image/png');
+            else if (img && img.src) dataUrl = img.src;
+            if (!dataUrl) return alert('二维码尚未生成完成');
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'client-room-qr.png';
+            a.click();
+        }
+
+        function openAdminLightbox(src) {
+            if (!src) return;
+            document.getElementById('adminLightboxImg').src = src;
+            document.getElementById('adminImageLightbox').style.display = 'flex';
+        }
+        function closeAdminLightbox() {
+            document.getElementById('adminImageLightbox').style.display = 'none';
+            document.getElementById('adminLightboxImg').src = '';
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.getElementById('tab-sessions').style.display = tab === 'sessions' ? 'block' : 'none';
+            document.getElementById('tab-links').style.display = tab === 'links' ? 'block' : 'none';
+        }
+
+        function buildClientHomeUrl(roomId) {
+            const base = window.location.href.split('?')[0].replace(/admin(_2|_3|_4)?\.html$/i, 'index.html');
+            return `${base}?room=${encodeURIComponent(roomId)}&fresh=1`;
+        }
+
+        async function generateNewClientLink() {
+            const roomId = 'VIP_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').toUpperCase() : Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2).toUpperCase() + Math.random().toString(36).slice(2).toUpperCase());
+            const link = buildClientHomeUrl(roomId);
+            document.getElementById('generatorLinkInput').value = link;
+            fetchRooms();
+        }
+
+        function copyInputLink(id) {
+            const input = document.getElementById(id);
+            if (!input || !input.value) return;
+            navigator.clipboard?.writeText(input.value).catch(() => {});
+            input.select();
+            document.execCommand('copy');
+            alert('链接已复制');
+        }
+
+        async function fetchRooms() {
+            const { data, error } = await sbClient.from('messages').select('room, sender, text, created_at, id').order('id', { ascending: false }).limit(250);
+            const tbody = document.getElementById('roomTableBody');
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color:#ef4444;">加载失败：${escapeHtml(error.message)}</td></tr>`;
+                return;
+            }
+            const roomMap = new Map();
+            (data || []).forEach(msg => {
+                const roomKey = String(msg && msg.room || '').trim();
+                if (!roomKey || roomKey === '888') return;
+                if (!roomMap.has(roomKey)) {
+                    roomMap.set(roomKey, { room: roomKey, preview: '暂无聊天消息', goodsCount: 0, soldCount: 0 });
+                }
+                const entry = roomMap.get(roomKey);
+                if (tryParsePublishedGoods(msg.text)) entry.goodsCount += 1;
+                if (tryParseSoldGoods(msg.text)) entry.soldCount += 1;
+                if (!isHiddenMetaText(msg.text) && entry.preview === '暂无聊天消息') {
+                    const pr = tryParseWithPrefix(msg.text, PAYMENT_REQUEST_PREFIX);
+                    const ps = tryParseWithPrefix(msg.text, PAYMENT_SUBMITTED_PREFIX);
+                    if (pr) entry.preview = pr.amount ? `[已设置提现金额 ￥${pr.amount}]` : '[已发送提现申请单]';
+                    else if (ps) entry.preview = '[客户已确认提现]';
+                    else if (String(msg.text).startsWith('<div class="orders-crad">')) entry.preview = '[订单/商品卡片]';
+                    else if (String(msg.text).startsWith('data:image/') || isImageUrlText(msg.text)) entry.preview = '[图片]';
+                    else entry.preview = String(msg.text).slice(0, 40);
+                }
+            });
+
+            if (roomMap.size === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999;">暂无客户会话</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = Array.from(roomMap.values()).map(item => `
+                <tr>
+                    <td>
+                        <strong>${escapeHtml(item.room)}</strong>
+                        <span class="room-badges">
+                            ${item.goodsCount ? `<span class="badge-pub">已发布 ${item.goodsCount}</span>` : ''}
+                            ${item.soldCount ? `<span class="badge-sold">已卖出 ${item.soldCount}</span>` : ''}
+                        </span>
+                    </td>
+                    <td>${escapeHtml(item.preview)}</td>
+                    <td><span class="status-badge status-online">在线</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <button class="btn btn-chat" onclick="openChatModal('${escapeHtml(item.room)}')"><i class="fas fa-comment-dots"></i> 聊天</button>
+                            <button class="btn btn-danger" onclick="deleteRoom('${escapeHtml(item.room)}')"><i class="fas fa-trash"></i> 删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            if (currentChatRoom) syncAdminRoomMessages();
+        }
+
+        function formatAdminMsgHtml(rawText) {
+            const s = String(rawText || '');
+            const payReq = tryParseWithPrefix(s, PAYMENT_REQUEST_PREFIX);
+            if (payReq) {
+                const rawAmt = String(payReq.amount || '').trim();
+                const amtDisplay = rawAmt ? (rawAmt.startsWith('￥') ? rawAmt : '￥' + rawAmt) : '';
+                return `
+                    <div class="pay-card">
+                        <div class="pay-card-title">已发送提现金额设置</div>
+                        ${amtDisplay ? `<div class="pay-card-amount">${escapeHtml(amtDisplay)}</div>` : ''}
+                        <div class="pay-card-steps">
+                            等待客户点击填写：<br>
+                            1. 收款方式（支付宝 / 微信 / 银行卡）<br>
+                            2. 本人收款姓名<br>
+                            3. 收款账号的手机号或银行卡号
+                        </div>
+                    </div>
+                `;
+            }
+            const paySub = tryParseWithPrefix(s, PAYMENT_SUBMITTED_PREFIX);
+            if (paySub) {
+                const rawAmt = String(paySub.amount || '').trim();
+                const amtDisplay = rawAmt ? (rawAmt.startsWith('￥') ? rawAmt : '￥' + rawAmt) : '';
+                return `
+                    <div class="pay-card">
+                        <div class="pay-card-title">客户已确认提现</div>
+                        <div class="pay-card-steps">
+                            ${amtDisplay ? `提现金额：<strong>${escapeHtml(amtDisplay)}</strong><br>` : ''}
+                            1. 收款方式：${escapeHtml(paySub.method || '-')}<br>
+                            2. 本人姓名：${escapeHtml(paySub.name || '-')}<br>
+                            3. 收款账号：${escapeHtml(paySub.account || '-')}
+                        </div>
+                    </div>
+                `;
+            }
+            if (s.startsWith('<div class="orders-crad">') && s.endsWith('</div>')) return s.replace(/(^|[^\d])(1[3-9]\d{9})(?!\d)/g, '$1已隐藏手机号');
+            if (s.startsWith('data:image/') || isImageUrlText(s)) {
+                return `<img class="chat-img-preview" src="${escapeHtml(s)}" alt="图片" loading="lazy" onclick="openAdminLightbox(this.src)">`;
+            }
+            return escapeHtml(s);
+        }
+
+        function appendAdminMessage(msg) {
+            if (!msg || isHiddenMetaText(msg.text)) {
+                if (msg && msg.id) renderedAdminMsgIds.add(msg.id);
+                return;
+            }
+            const msgId = Number(msg.id || 0);
+            if (msgId && renderedAdminMsgIds.has(msgId)) return;
+            if (msgId) renderedAdminMsgIds.add(msgId);
+
+            const box = document.getElementById('adminChatMessages');
+            const sender = msg.sender === 'admin' ? 'admin' : 'user';
+            const timeText = escapeHtml(formatTime(msg.created_at));
+            const metaText = sender === 'admin' ? timeText : `客户 · ${timeText}`;
+
+            box.insertAdjacentHTML('beforeend', `
+                <div class="msg-row ${sender}" data-msg-id="${msgId || ''}">
+                    <div class="msg-bubble msg-${sender}">${formatAdminMsgHtml(msg.text)}</div>
+                    <div class="msg-meta"><span>${metaText}</span></div>
+                </div>
+            `);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function syncAdminRoomMessages() {
+            const room = String(currentChatRoom || '').trim();
+            if (!room || isSyncingAdminRoom || document.visibilityState !== 'visible') return;
+            isSyncingAdminRoom = true;
+            try {
+                let q = sbClient.from('messages').select('id, room, sender, text, created_at').eq('room', room).order('id', { ascending: true });
+                if (lastAdminMsgId > 0) q = q.gt('id', lastAdminMsgId);
+                const { data } = await q;
+                if (room !== String(currentChatRoom || '').trim()) return;
+                (data || []).forEach(msg => {
+                    if (msg.id && Number(msg.id) > lastAdminMsgId) lastAdminMsgId = Number(msg.id);
+                    appendAdminMessage(msg);
+                });
+            } finally {
+                isSyncingAdminRoom = false;
+            }
+        }
+
+        function subscribeAdminChannel(roomId) {
+            const cleanRoom = String(roomId || '').trim();
+            if (adminChannel) { sbClient.removeChannel(adminChannel); adminChannel = null; }
+            adminChannel = sbClient.channel('admin-room-' + cleanRoom + '-' + Date.now())
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+                    const m = payload.new;
+                    if (!m || String(m.room || '').trim() !== String(currentChatRoom || '').trim()) return;
+                    if (m.id && Number(m.id) > lastAdminMsgId) lastAdminMsgId = Number(m.id);
+                    appendAdminMessage(m);
+                }).subscribe(status => {
+                    const tag = document.getElementById('chatSyncTag');
+                    if (!tag) return;
+                    if (status === 'SUBSCRIBED') {
+                        tag.textContent = '● 实时同步中';
+                        tag.style.color = '#86efac';
+                        syncAdminRoomMessages();
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                        tag.textContent = '○ 重连中...';
+                        tag.style.color = '#fde68a';
+                        setTimeout(() => { if (String(currentChatRoom || '').trim() === cleanRoom) subscribeAdminChannel(cleanRoom); }, 2000);
+                    }
+                });
+        }
+
+        async function openChatModal(roomId) {
+            currentChatRoom = String(roomId || '').trim();
+            renderedAdminMsgIds.clear();
+            lastAdminMsgId = 0;
+            document.getElementById('chatModalTitle').textContent = `房间：${currentChatRoom}`;
+            document.getElementById('adminChatMessages').innerHTML = '';
+            document.getElementById('chatModal').style.display = 'flex';
+            await syncAdminRoomMessages();
+
+            subscribeAdminChannel(currentChatRoom);
+
+            if (adminPollTimer) clearInterval(adminPollTimer);
+            adminPollTimer = setInterval(syncAdminRoomMessages, 1200);
+        }
+
+        function closeChatModal() {
+            document.getElementById('chatModal').style.display = 'none';
+            currentChatRoom = null;
+            if (adminChannel) { sbClient.removeChannel(adminChannel); adminChannel = null; }
+            if (adminPollTimer) { clearInterval(adminPollTimer); adminPollTimer = null; }
+        }
+
+        function openWithdrawAmountModal() {
+            if (!currentChatRoom) return;
+            document.getElementById('withdrawAmountInput').value = '';
+            document.getElementById('withdrawAmountModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('withdrawAmountInput').focus(), 50);
+        }
+        function closeWithdrawAmountModal() {
+            document.getElementById('withdrawAmountModal').style.display = 'none';
+        }
+        async function confirmSendWithdrawRequest() {
+            if (!currentChatRoom) return;
+            const amount = document.getElementById('withdrawAmountInput').value.trim();
+            if (!amount || Number(amount) <= 0) return alert('请输入有效的提现金额');
+            const payload = {
+                room: currentChatRoom,
+                requestId: 'pay_' + Date.now(),
+                amount,
+                methods: ['支付宝', '微信', '银行卡'],
+                createdAt: Date.now()
+            };
+            const { data, error } = await sbClient
+                .from('messages')
+                .insert([{ room: currentChatRoom, sender: 'admin', text: PAYMENT_REQUEST_PREFIX + JSON.stringify(payload) }])
+                .select()
+                .single();
+            if (error) return alert('发送失败：' + error.message);
+            closeWithdrawAmountModal();
+            if (data) {
+                if (data.id) lastAdminMsgId = Math.max(lastAdminMsgId, Number(data.id));
+                appendAdminMessage(data);
+            }
+            fetchRooms();
+        }
+
+        async function sendAdminReply() {
+            if (!currentChatRoom) return;
+            const input = document.getElementById('adminReplyInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const { data, error } = await sbClient.from('messages').insert([{ room: currentChatRoom, sender: 'admin', text }]).select().single();
+            if (error) return alert('发送失败：' + error.message);
+            input.value = '';
+            if (data) {
+                if (data.id) lastAdminMsgId = Math.max(lastAdminMsgId, Number(data.id));
+                appendAdminMessage(data);
+            }
+        }
+
+        function triggerAdminImageSelect() {
+            const input = document.getElementById('adminImageInput');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleAdminImageSelect(e) {
+            if (!currentChatRoom) return;
+            const file = e.target.files && e.target.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const filePath = `admin_${currentChatRoom}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+            const { error } = await sbClient.storage.from(STORAGE_BUCKET).upload(filePath, file, { contentType: file.type || 'image/jpeg', upsert: false });
+            if (error) return alert('上传失败：' + error.message);
+            const url = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(filePath).data.publicUrl;
+            const { data } = await sbClient.from('messages').insert([{ room: currentChatRoom, sender: 'admin', text: url }]).select().single();
+            if (data) appendAdminMessage(data);
+        }
+
+        function getActiveGoodsList() {
+            return currentOrderTab === 'sold' ? currentRoomSoldGoods : currentRoomPublishedGoods;
+        }
+
+        function renderOrderModalList() {
+            const listEl = document.getElementById('adminRoomGoodsList');
+            const list = getActiveGoodsList();
+            document.getElementById('publishedCount').textContent = currentRoomPublishedGoods.length;
+            document.getElementById('soldCount').textContent = currentRoomSoldGoods.length;
+            document.getElementById('tabPublishedGoods').classList.toggle('active', currentOrderTab === 'published');
+            document.getElementById('tabSoldGoods').classList.toggle('active', currentOrderTab === 'sold');
+
+            const markBtn = document.getElementById('markSoldRoomOrderBtn');
+            const sendBtn = document.getElementById('confirmSendRoomOrderBtn');
+            markBtn.style.display = currentOrderTab === 'published' ? 'inline-flex' : 'none';
+
+            if (!list.length) {
+                const emptyText = currentOrderTab === 'sold' ? '该房间暂无「已卖出」的商品' : '该房间客户尚未在极速卖提交商品';
+                listEl.innerHTML = `<div style="text-align:center;color:#6b7280;padding:18px 0;font-size:13px;">${emptyText}</div>`;
+                markBtn.disabled = true;
+                sendBtn.disabled = true;
+                return;
+            }
+
+            selectedRoomGoodsIndex = Math.min(selectedRoomGoodsIndex, list.length - 1);
+            markBtn.disabled = false;
+            sendBtn.disabled = false;
+
+            const badgeHtml = currentOrderTab === 'sold'
+                ? '<span class="badge-sold" style="margin-left:6px;">已卖出</span>'
+                : '<span class="badge-pub" style="margin-left:6px;">已发布</span>';
+
+            listEl.innerHTML = list.map((g, idx) => `
+                <label style="display:flex;gap:10px;align-items:center;padding:10px;border:1.5px solid ${idx === selectedRoomGoodsIndex ? '#f50032' : '#e5e7eb'};border-radius:10px;cursor:pointer;background:${idx === selectedRoomGoodsIndex ? '#fff5f7' : '#fff'};" onclick="selectRoomGoods(${idx})">
+                    <img src="${escapeHtml(g.screenshot || g.thumb || 'https://pzdsoss.pzds.com/c2im/conversationInfo/20240423/im_nmCMpsRY.png')}" alt="" style="width:50px;height:50px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:13px;font-weight:700;color:#111827;">${escapeHtml(g.gameName || '未命名游戏')}${badgeHtml}</div>
+                        <div style="font-size:12px;color:#6b7280;margin-top:2px;">区服：${escapeHtml(g.region || '-')}</div>
+                        <div style="font-size:14px;font-weight:700;color:#f50032;margin-top:2px;">￥${escapeHtml(g.price || '0')}</div>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        function switchOrderModalTab(tab) {
+            currentOrderTab = tab === 'sold' ? 'sold' : 'published';
+            selectedRoomGoodsIndex = 0;
+            renderOrderModalList();
+        }
+
+        async function openAdminSendOrderModal() {
+            if (!currentChatRoom) return;
+            const listEl = document.getElementById('adminRoomGoodsList');
+            listEl.innerHTML = '<div style="text-align:center;color:#6b7280;padding:18px 0;font-size:13px;">正在读取该房间商品...</div>';
+            document.getElementById('adminOrderModal').style.display = 'flex';
+
+            const { data, error } = await sbClient.from('messages').select('id, room, sender, text, created_at').eq('room', currentChatRoom).order('id', { ascending: false }).limit(120);
+            currentRoomPublishedGoods = [];
+            currentRoomSoldGoods = [];
+
+            if (!error && Array.isArray(data)) {
+                data.forEach(row => {
+                    const pub = tryParsePublishedGoods(row && row.text);
+                    if (pub && String(pub.room || '').trim() === String(currentChatRoom).trim() && (pub.gameName || pub.price || pub.screenshot)) {
+                        currentRoomPublishedGoods.push(pub);
+                    }
+                    const sold = tryParseSoldGoods(row && row.text);
+                    if (sold && String(sold.room || '').trim() === String(currentChatRoom).trim() && (sold.gameName || sold.price || sold.screenshot)) {
+                        const exists = currentRoomSoldGoods.some(s => (s.id && sold.id && s.id === sold.id) || (s.gameName === sold.gameName && String(s.price || '') === String(sold.price || '')));
+                        if (!exists) currentRoomSoldGoods.push(sold);
+                    }
+                });
+            }
+
+            currentOrderTab = currentRoomPublishedGoods.length ? 'published' : (currentRoomSoldGoods.length ? 'sold' : 'published');
+            selectedRoomGoodsIndex = 0;
+            renderOrderModalList();
+        }
+
+        function selectRoomGoods(idx) {
+            selectedRoomGoodsIndex = idx;
+            document.querySelectorAll('#adminRoomGoodsList label').forEach((el, i) => {
+                el.style.borderColor = i === idx ? '#f50032' : '#e5e7eb';
+                el.style.background = i === idx ? '#fff5f7' : '#fff';
+            });
+        }
+
+        function closeAdminOrderModal() { document.getElementById('adminOrderModal').style.display = 'none'; }
+
+        async function markSelectedGoodsSold() {
+            if (!currentChatRoom || !currentRoomPublishedGoods.length) return;
+            const goods = currentRoomPublishedGoods[selectedRoomGoodsIndex] || currentRoomPublishedGoods[0];
+            if (!confirm(`确定将「${goods.gameName || '该商品'}」从【我发布的】改为【我卖出的】并同步给客户个人中心吗？`)) return;
+
+            const payload = {
+                id: goods.id || '',
+                room: currentChatRoom,
+                gameName: goods.gameName || '',
+                region: goods.region || '',
+                price: String(goods.price || '').trim(),
+                thumb: goods.thumb || '',
+                screenshot: goods.screenshot || '',
+                soldAt: Date.now()
+            };
+
+            const { error } = await sbClient.from('messages').insert([
+                { room: currentChatRoom, sender: 'admin', text: GOODS_SOLD_PREFIX + JSON.stringify(payload) }
+            ]);
+            if (error) return alert('同步失败：' + error.message);
+
+            const exists = currentRoomSoldGoods.some(s => (s.id && payload.id && s.id === payload.id) || (s.gameName === payload.gameName && String(s.price || '') === String(payload.price || '')));
+            if (!exists) currentRoomSoldGoods.unshift(payload);
+
+            alert('已改为「我卖出的」，已同步到【已卖出】标签页和客户个人中心！');
+            currentOrderTab = 'sold';
+            selectedRoomGoodsIndex = 0;
+            renderOrderModalList();
+            fetchRooms();
+        }
+
+        async function confirmSendRoomOrder() {
+            const list = getActiveGoodsList();
+            if (!currentChatRoom || !list.length) return;
+            const goods = list[selectedRoomGoodsIndex] || list[0];
+            const goodsCode = generateGoodsCode7();
+            const safeGame = escapeHtml(goods.gameName || '游戏账号交易订单');
+            const safeRegion = escapeHtml(goods.region || '默认区服');
+            const rawPrice = String(goods.price || '').trim();
+            const safePrice = escapeHtml(rawPrice ? (rawPrice.startsWith('￥') ? rawPrice : '￥' + rawPrice) : '');
+            const shot = goods.screenshot || goods.thumb || 'https://pzdsoss.pzds.com/c2im/conversationInfo/20240423/im_nmCMpsRY.png';
+            const statusText = currentOrderTab === 'sold' ? '已卖出' : '已发布';
+
+            const orderConfigPayload = {
+                goodsCode,
+                status: currentOrderTab,
+                gameName: goods.gameName || '游戏账号交易订单',
+                accountDesc: `状态：${statusText} · 区服：${goods.region || '-'} · 商品编号：${goodsCode}`,
+                price: rawPrice,
+                image: goods.screenshot || ''
+            };
+
+            const cardHtml = `<div class="orders-crad"><p class="title1">${safeGame}</p><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span style="font-size:11px;color:#475569;background:#f1f5f9;padding:1px 6px;border-radius:4px;font-family:monospace;">编号：${goodsCode}</span><span style="font-size:11px;padding:1px 6px;border-radius:4px;background:${currentOrderTab === 'sold' ? '#dcfce7' : '#fff0f3'};color:${currentOrderTab === 'sold' ? '#16a34a' : '#f50032'};">${statusText}</span></div><div class="image-info"><img src="${escapeHtml(shot)}" alt=""><div class="info-text-box"><p class="info-text1">区服：${safeRegion}</p>${safePrice ? `<p class="info-Price">${safePrice}</p>` : ''}</div></div>${goods.screenshot ? `<img class="order-card-shot" src="${escapeHtml(goods.screenshot)}" alt="游戏截图">` : ''}</div>`;
+
+            const { error: cfgErr } = await sbClient.from('messages').insert([
+                { room: currentChatRoom, sender: 'admin', text: ORDER_CONFIG_PREFIX + JSON.stringify(orderConfigPayload) }
+            ]);
+            if (cfgErr) return alert('订单配置写入失败：' + cfgErr.message);
+
+            const { data: cardRow, error: cardErr } = await sbClient.from('messages').insert([
+                { room: currentChatRoom, sender: 'admin', text: cardHtml }
+            ]).select().single();
+            if (cardErr) return alert('订单发送失败：' + cardErr.message);
+
+            if (cardRow) {
+                if (cardRow.id) lastAdminMsgId = Math.max(lastAdminMsgId, Number(cardRow.id));
+                appendAdminMessage(cardRow);
+            }
+            closeAdminOrderModal();
+            alert(`已发送${statusText}商品订单，商品编码：${goodsCode}`);
+        }
+
+        async function deleteRoom(roomId) {
+            if (!confirm(`确定删除房间 ${roomId} 的全部记录吗？`)) return;
+            await sbClient.from('messages').delete().eq('room', roomId);
+            if (currentChatRoom === roomId) closeChatModal();
+            fetchRooms();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                fetchRooms();
+                syncAdminRoomMessages();
+            }
+        });
+        window.addEventListener('pageshow', () => {
+            fetchRooms();
+            syncAdminRoomMessages();
+        });
+
+        fetchRooms();
+        setInterval(() => {
+            if (document.visibilityState === 'visible') fetchRooms();
+        }, 12000);
+    </script>
+</body>
+</html>

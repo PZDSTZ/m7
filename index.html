@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>盼之代售 - 玩家虚拟财产的守护者</title>
+    <link rel="shortcut icon" href="https://oss.pzds.com/mobile-favicon/favicon.ico" type="image/x-icon">
+    <style>
+        :root {
+            --primary: #f50032;
+            --bg: #f4f5f7;
+            --text: #1a1a1a;
+            --sub: #8a8f99;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; padding-bottom: 84px; }
+
+        .download-bar {
+            background: linear-gradient(90deg, #fff1e6 0%, #fff7f0 60%, #ffe8d6 100%);
+            padding: 9px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid #f7d9c4;
+        }
+        .download-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .download-badge { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: block; flex-shrink: 0; box-shadow: 0 2px 6px rgba(245, 0, 50, 0.2); background: #fff; }
+        .download-text { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .download-btn { flex-shrink: 0; background: var(--primary); color: #fff; border: none; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 6px rgba(245, 0, 50, 0.22); }
+
+        .download-modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
+        .download-modal-card { width: 100%; max-width: 320px; background: #fff; border-radius: 14px; padding: 20px 18px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2); text-align: center; }
+        .download-modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+        .download-modal-msg { font-size: 14px; color: #4b5563; line-height: 1.6; margin-bottom: 16px; }
+        .download-modal-btn { width: 100%; height: 38px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+        .header { background: #fff; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .header-title { font-size: 17px; font-weight: 600; color: var(--text); }
+        .header-title span { color: var(--primary); }
+        .header-right a { margin-left: 15px; text-decoration: none; color: var(--sub); font-size: 12px; display: inline-flex; flex-direction: column; align-items: center; }
+        .header-right img { width: 22px; height: 22px; margin-bottom: 3px; border-radius: 50%; }
+
+        .notice-bar { background: #fff; padding: 10px 15px; display: flex; align-items: center; font-size: 12px; color: var(--sub); border-bottom: 1px solid #f0f1f4; }
+        .notice-bar img { width: 14px; margin-right: 6px; }
+
+        .banner-swiper { width: 100%; background: #fff; padding: 10px 12px; }
+        .swiper-container { width: 100%; aspect-ratio: 16 / 7; border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.06); touch-action: pan-y; background: #f0f0f0; margin: 0 auto; }
+        .swiper-wrapper { display: flex; transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); height: 100%; }
+        .swiper-slide { flex: 0 0 100%; width: 100%; height: 100%; }
+        .swiper-slide img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+        .swiper-slide img.banner-img-3 { object-position: center 20%; }
+        .swiper-slide img.banner-img-4 { object-position: center 50%; }
+
+        .swiper-pagination { position: absolute; bottom: 8px; left: 0; width: 100%; display: flex; justify-content: center; gap: 6px; z-index: 10; }
+        .swiper-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.55); transition: all 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); cursor: pointer; }
+        .swiper-dot.active { width: 14px; border-radius: 3px; background: #fff; }
+
+        .nav-grid { display: flex; background: #fff; padding: 16px 5px; justify-content: space-around; border-radius: 12px; margin: 10px; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--text); font-size: 12px; font-weight: 500; }
+        .nav-item img { width: 44px; height: 44px; margin-bottom: 8px; object-fit: contain; }
+
+        .game-box { background: #fff; padding: 16px 10px 0; margin: 10px; border-radius: 12px; }
+        .game-grid { display: flex; flex-wrap: wrap; }
+        .game-item { width: 25%; display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 20px; text-decoration: none; color: var(--text); font-size: 12px; line-height: 1.2; }
+        .game-item img { width: 52px; height: 52px; border-radius: 14px; margin-bottom: 8px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+        .data-box { display: flex; margin: 10px; gap: 10px; }
+        .data-left { flex: 1.2; background: #fff; border-radius: 12px; padding: 15px; }
+        .data-left-title { display: flex; align-items: center; color: var(--primary); font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+        .data-left-title img { width: 16px; margin-right: 6px; }
+        .data-left-num { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 12px; }
+        .rank-item { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 10px; color: var(--text); }
+        .rank-item-left { display: flex; align-items: center; }
+        .rank-item-left img.game-icon { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px; object-fit: cover; }
+        .rank-item-left img.rank-icon { width: 16px; margin-right: 6px; }
+        .rank-count { color: var(--sub); font-size: 12px; }
+
+        .data-right { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .data-right-box { flex: 1; background: #fff; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: center; }
+        .data-right-box .title { font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text); }
+        .data-right-box .desc { font-size: 12px; color: var(--sub); line-height: 1.5; }
+        .data-right-box .desc span { color: var(--primary); font-weight: bold; }
+
+        .guarantee { background: #fff; padding: 20px 15px; margin: 10px; border-radius: 12px; }
+        .guarantee-title { text-align: center; font-size: 16px; font-weight: bold; margin-bottom: 20px; color: var(--text); }
+        .guarantee-item { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; }
+        .guarantee-item:last-child { margin-bottom: 0; }
+        .guarantee-item img.icon { width: 36px; height: 36px; }
+        .guarantee-text { flex: 1; }
+        .guarantee-text h4 { font-size: 14px; color: var(--text); margin-bottom: 4px; font-weight: 600; }
+        .guarantee-text p { font-size: 12px; color: var(--sub); line-height: 1.5; }
+
+        .reason-section { background: #fff; padding: 24px 20px; margin: 10px; border-radius: 12px; }
+        .reason-header { margin-bottom: 20px; }
+        .reason-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .reason-num { font-size: 28px; font-weight: 900; color: #1a1a1a; letter-spacing: -1px; }
+        .reason-slash { font-size: 24px; color: #999; font-weight: 300; }
+        .reason-title { font-size: 24px; font-weight: bold; color: #1a1a1a; }
+        .reason-subtitle { font-size: 14px; color: #333; font-weight: 500; }
+
+        .reason-main-card { background: #f8f9fb; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+        .reason-main-card .icon { font-size: 22px; margin-bottom: 10px; display: block; }
+        .reason-main-card .title { font-size: 17px; font-weight: bold; color: #1a1a1a; margin-bottom: 8px; }
+        .reason-main-card .desc { font-size: 13px; color: #666; line-height: 1.5; }
+        .reason-main-card .desc span { color: #a36b3d; font-weight: bold; }
+
+        .reason-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+        .reason-card { background: #f8f9fb; border-radius: 12px; padding: 18px; width: calc(50% - 6px); display: flex; flex-direction: column; }
+        .reason-card .icon { font-size: 22px; margin-bottom: 12px; display: block; }
+        .reason-card .title { font-size: 15px; font-weight: bold; color: #1a1a1a; margin-bottom: 8px; }
+        .reason-card .desc { font-size: 12px; color: #888; line-height: 1.5; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; align-items: flex-end; height: 62px; padding: 6px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 200; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+        .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: var(--sub); font-size: 10px; gap: 3px; height: 100%; }
+        .nav-btn.active { color: var(--primary); }
+        .nav-btn img { width: 22px; height: 22px; object-fit: contain; }
+        .nav-btn-sell { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-decoration: none; color: var(--text); font-size: 11px; font-weight: 600; height: 100%; }
+        .sell-circle { position: absolute; top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--primary); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(245, 0, 50, 0.28); }
+        .sell-circle svg { width: 24px; height: 24px; stroke: #fff; stroke-width: 3.6; stroke-linecap: round; fill: none; }
+    </style>
+</head>
+<body>
+    <div class="download-bar">
+        <div class="download-left">
+            <img class="download-badge" src="https://cdn.phototourl.com/anon/2026-12-18-f8bb46a8-8ac1-4f5a-8fde-7d84a6494a8c.jpg" alt="下载图标">
+            <span class="download-text">盼之账号 · 虚拟财产守护者</span>
+        </div>
+        <button type="button" class="download-btn" onclick="openDownloadModal()">立即下载</button>
+    </div>
+
+    <div id="downloadModal" class="download-modal-backdrop" onclick="if(event.target===this) closeDownloadModal()">
+        <div class="download-modal-card">
+            <div class="download-modal-title">提示</div>
+            <div class="download-modal-msg">当前设备不支持下载APP 请您在网站正常交易</div>
+            <button type="button" class="download-modal-btn" onclick="closeDownloadModal()">我知道了</button>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="header-title">玩家<span>虚拟财产</span>的守护者 <span>为您的交易保驾护航</span></div>
+        <div class="header-right">
+            <a href="chat.html?entry=header_cs" data-cs-entry="header_cs"><img src="https://oss.pzds.com/alimini/Slice%20118%402x.png">客服</a>
+        </div>
+    </header>
+
+    <div class="notice-bar">
+        <img src="https://oss.pzds.com/alimini/202308231607116.png"> 官方品牌 · 交易保障 · 1对1专属客服为您服务
+    </div>
+
+    <div class="banner-swiper">
+        <div class="swiper-container" id="swiperContainer">
+            <div class="swiper-wrapper" id="swiperWrapper">
+                <div class="swiper-slide"><img src="https://img.remit.ee/i/4BxyosfbFHWJ" alt="banner1"></div>
+                <div class="swiper-slide"><img src="https://img.remit.ee/i/nqAnej4PLO1P" alt="banner2"></div>
+                <div class="swiper-slide"><img class="banner-img-3" src="https://img.remit.ee/i/CDyFPYhYx6H7" alt="banner3"></div>
+                <div class="swiper-slide"><img class="banner-img-4" src="https://img.remit.ee/i/k1TG3osOzjZX" alt="banner4"></div>
+            </div>
+            <div class="swiper-pagination" id="swiperPagination">
+                <div class="swiper-dot active" onclick="goToSlide(0)"></div>
+                <div class="swiper-dot" onclick="goToSlide(1)"></div>
+                <div class="swiper-dot" onclick="goToSlide(2)"></div>
+                <div class="swiper-dot" onclick="goToSlide(3)"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-grid">
+        <a href="chat.html?entry=account_buy" data-cs-entry="account_buy" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_game.png">账号选购</a>
+        <a href="chat.html?entry=intermediary" data-cs-entry="intermediary" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_intermediary.png">中介担保</a>
+        <a href="chat.html?entry=valuation" data-cs-entry="valuation" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_valuationV2.png">账号估值</a>
+        <a href="chat.html?entry=security" data-cs-entry="security" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_security.png">安全保障</a>
+        <a href="chat.html?entry=help" data-cs-entry="help" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_help.png">帮助中心</a>
+    </div>
+
+    <div class="game-box">
+        <div class="game-grid">
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/eCqz30rPmlim">三角洲行动</a>
+            <a href="profile.html" class="game-item"><img src="https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3">超自然行动组</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/bDSrd2kuZgn5">王者荣耀</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/2qwmOkbt1Mw0">和平精英</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/Wk38LDqU4mch">穿越火线</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/p65Mnci5QeQt">原神</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/9K1YnoeDCFni">逆水寒手游</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/fazh22bkBY7m">永劫无间</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/l9cY8ZvWd97N">光遇</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/wipKM1ZQOtZ1">无畏契约</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/F1KOXs3zrrTF">蛋仔派对</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/x3ejlkcNqGjm">火影忍者</a>
+        </div>
+    </div>
+
+    <div class="data-box">
+        <div class="data-left">
+            <div class="data-left-title"><img src="https://oss.pzds.com/alimini/202308231607116.png">昨日成交</div>
+            <div class="data-left-num">32572</div>
+            <div class="rank-item">
+                <div class="rank-item-left"><img class="game-icon" src="https://img.remit.ee/i/eCqz30rPmlim"><img class="rank-icon" src="https://oss.pzds.com/mobileV3/no1.png">三角洲行动</div>
+                <div class="rank-count">3358</div>
+            </div>
+            <div class="rank-item">
+                <div class="rank-item-left"><img class="game-icon" src="https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"><img class="rank-icon" src="https://oss.pzds.com/mobileV3/no2.png">超自然行动组</div>
+                <div class="rank-count">2490</div>
+            </div>
+            <div class="rank-item">
+                <div class="rank-item-left"><img class="game-icon" src="https://img.remit.ee/i/bDSrd2kuZgn5"><img class="rank-icon" src="https://oss.pzds.com/mobileV3/no3.png">王者荣耀</div>
+                <div class="rank-count">2456</div>
+            </div>
+        </div>
+        <div class="data-right">
+            <div class="data-right-box">
+                <div class="title">追回中心</div>
+                <div class="desc">安全交易 <span>3277431个账号</span></div>
+            </div>
+            <div class="data-right-box">
+                <div class="title">安全中心</div>
+                <div class="desc">黑号查询<br>防骗技巧</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="guarantee">
+        <div class="guarantee-title">保障虚拟财产 买卖账号无忧</div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323267.png">
+            <div class="guarantee-text"><h4>平台介绍</h4><p>累计注册用户过百万, 强大的律师、客服、售后团队保驾护航。</p></div>
+        </div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323265.png">
+            <div class="guarantee-text"><h4>服务介绍</h4><p>提供账号交易, 估值回收, 中介担保等交易服务。</p></div>
+        </div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323264.png">
+            <div class="guarantee-text"><h4>安心售后</h4><p>账号被找回, 7天内追回无果将依据政策赔付买家。</p></div>
+        </div>
+    </div>
+
+    <div class="reason-section">
+        <div class="reason-header">
+            <div class="reason-title-row"><span class="reason-num"></span><span class="reason-slash">/</span><span class="reason-title">选择盼之的理由</span></div>
+            <div class="reason-subtitle">国内领先标杆，更安全的游戏服务生态平台</div>
+        </div>
+        <div class="reason-main-card">
+            <span class="icon"></span>
+            <div class="title">行业独家 永久找回包赔</div>
+            <div class="desc">处理时效领先行业均值<span>114.3%</span>，最高可赔号价的<span>360%</span></div>
+        </div>
+        <div class="reason-grid">
+            <div class="reason-card"><span class="icon"></span><div class="title">全品类海量精品号源</div><div class="desc">账号交易全覆盖，甄选好物一键入手</div></div>
+            <div class="reason-card"><span class="icon"></span><div class="title">签署电子合同·法律兜底</div><div class="desc">签约即受法律保护，交易全程合法兜底</div></div>
+            <div class="reason-card"><span class="icon"></span><div class="title">7×24h真人客服·秒级响应</div><div class="desc">确定意向支付订单后，1v1客服全程服务</div></div>
+            <div class="reason-card"><span class="icon"></span><div class="title">7天极速理赔·全流程闭环</div><div class="desc">极速理赔不拖沓，全流程安心保障</div></div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-btn active"><img src="https://oss.pzds.com/mobileV3/icon-home_game.png" style="filter: grayscale(100%) opacity(0.5);">首页</a>
+        <a href="chat.html?entry=buy" data-cs-entry="buy" class="nav-btn"><img src="https://oss.pzds.com/mobileV3/icon-home_intermediary.png">买号</a>
+        <a href="register.html?next=sell" data-sell-entry="sell" class="nav-btn-sell">
+            <div class="sell-circle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+            我要卖
+        </a>
+        <a href="chat.html?entry=message" data-cs-entry="message" class="nav-btn"><img src="https://oss.pzds.com/mobileV3/icon-home_help.png">消息</a>
+        <a href="profile.html" class="nav-btn"><img src="https://oss.pzds.com/mobileV3/icon-home_security.png">我的</a>
+    </div>
+
+    <script>
+        function openDownloadModal() { document.getElementById('downloadModal').style.display = 'flex'; }
+        function closeDownloadModal() { document.getElementById('downloadModal').style.display = 'none'; }
+
+        (function() {
+            const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+            const REG_ROOMS_KEY = 'pz_reg_room_sessions_v1';
+            const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+            let memoryRoom = '';
+
+            function saveRoomId(val) {
+                const clean = String(val || '').trim();
+                if (!clean || clean === '888') return;
+                memoryRoom = clean;
+                try { if (window.localStorage) window.localStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (window.sessionStorage) window.sessionStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) window.name = 'PZ_ROOM:' + clean; } catch (e) {}
+            }
+
+            function getSavedRoomId() {
+                try { const ls = window.localStorage && window.localStorage.getItem(ROOM_STORAGE_KEY); if (ls && ls.trim() && ls.trim() !== '888') return ls.trim(); } catch (e) {}
+                try { const ss = window.sessionStorage && window.sessionStorage.getItem(ROOM_STORAGE_KEY); if (ss && ss.trim() && ss.trim() !== '888') return ss.trim(); } catch (e) {}
+                try { if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) { const wn = window.name.slice('PZ_ROOM:'.length).trim(); if (wn && wn !== '888') return wn; } } catch (e) {}
+                return memoryRoom || '';
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlRoom = (urlParams.get('room') || '').trim();
+            if (urlRoom && urlRoom !== '888') saveRoomId(urlRoom);
+
+            if (urlParams.has('fresh')) {
+                try {
+                    if (window.history && window.history.replaceState) {
+                        const cleanUrl = new URL(window.location.href);
+                        cleanUrl.searchParams.delete('fresh');
+                        window.history.replaceState(null, '', cleanUrl.toString());
+                    }
+                } catch (e) {}
+            }
+
+            function resolveRoomForClient() {
+                const currentRoom = (new URLSearchParams(window.location.search).get('room') || '').trim();
+                if (currentRoom && currentRoom !== '888') { saveRoomId(currentRoom); return currentRoom; }
+                const saved = getSavedRoomId();
+                if (saved && saved !== '888') {
+                    saveRoomId(saved);
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('room', saved);
+                    if (window.history && window.history.replaceState) window.history.replaceState(null, '', u.toString());
+                    return saved;
+                }
+                const created = 'VIP_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').toUpperCase() : Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 10).toUpperCase());
+                saveRoomId(created);
+                const u = new URL(window.location.href); u.searchParams.set('room', created);
+                if (window.history && window.history.replaceState) window.history.replaceState(null, '', u.toString());
+                return created;
+            }
+
+            function hasValidRoomRegistrationWithin12h(roomVal) {
+                if (!roomVal || roomVal === '888') return false;
+                try {
+                    const raw = window.localStorage && window.localStorage.getItem(REG_ROOMS_KEY);
+                    if (!raw) return false;
+                    const map = JSON.parse(raw);
+                    if (!map || typeof map !== 'object') return false;
+                    const rec = map[roomVal];
+                    if (!rec || typeof rec.registeredAt !== 'number') return false;
+                    return /^1\d{10}$/.test(String(rec.phone || '').trim()) && (Date.now() - rec.registeredAt) <= TWELVE_HOURS_MS;
+                } catch (e) { return false; }
+            }
+
+            function buildTargetChatUrl(rawHref, entryOverride) {
+                const roomVal = resolveRoomForClient();
+                const url = new URL('chat.html', window.location.href);
+                url.searchParams.set('room', roomVal);
+                if (entryOverride) url.searchParams.set('entry', entryOverride);
+                return url.toString();
+            }
+
+            function buildSellTargetUrl() {
+                const roomVal = resolveRoomForClient();
+                const url = new URL(hasValidRoomRegistrationWithin12h(roomVal) ? 'sell.html' : 'register.html', window.location.href);
+                url.searchParams.set('room', roomVal);
+                url.searchParams.set('next', 'sell');
+                return url.toString();
+            }
+
+            function decorateLinks() {
+                const roomVal = resolveRoomForClient();
+                document.querySelectorAll('a[href]').forEach(function(link) {
+                    const href = link.getAttribute('href') || '';
+                    const isSell = link.hasAttribute('data-sell-entry') || href.includes('register.html') || href.includes('sell.html');
+                    try {
+                        if (isSell) {
+                            const target = new URL(buildSellTargetUrl());
+                            link.setAttribute('href', target.pathname.split('/').pop() + target.search);
+                        } else if (href.includes('chat.html')) {
+                            const url = new URL(href, window.location.href);
+                            url.searchParams.set('room', roomVal);
+                            link.setAttribute('href', 'chat.html' + url.search);
+                        } else if (href.includes('profile.html')) {
+                            link.setAttribute('href', 'profile.html?room=' + encodeURIComponent(roomVal));
+                        }
+                    } catch (e) {}
+                });
+            }
+
+            function findSellTrigger(target) {
+                let node = target, steps = 0;
+                while (node && node !== document && steps < 6) {
+                    const href = (node.getAttribute && node.getAttribute('href')) || '';
+                    const text = (node.innerText || '').replace(/\s+/g, '');
+                    if ((node.getAttribute && node.hasAttribute('data-sell-entry')) || href.includes('register.html') || href.includes('sell.html') || text === '我要卖' || text === '卖号') return node;
+                    node = node.parentElement; steps++;
+                }
+                return null;
+            }
+
+            function findCustomerServiceTrigger(target) {
+                let node = target, steps = 0;
+                while (node && node !== document && steps < 6) {
+                    const tag = (node.tagName || '').toLowerCase();
+                    const href = (node.getAttribute && node.getAttribute('href')) || '';
+                    const entryAttr = (node.getAttribute && node.getAttribute('data-cs-entry')) || '';
+                    const text = (node.innerText || '').replace(/\s+/g, '');
+                    if (entryAttr || href.includes('chat.html')) return node;
+                    if ((tag === 'a' || tag === 'button' || tag === 'div' || tag === 'span') && (text === '客服' || text === '联系客服' || text === '在线客服' || text === '买号' || text === '消息')) return node;
+                    node = node.parentElement; steps++;
+                }
+                return null;
+            }
+
+            document.addEventListener('click', function(e) {
+                const sellTrigger = findSellTrigger(e.target);
+                if (sellTrigger) {
+                    e.preventDefault(); e.stopPropagation();
+                    window.location.href = buildSellTargetUrl();
+                    return;
+                }
+                const trigger = findCustomerServiceTrigger(e.target);
+                if (!trigger) return;
+                const href = (trigger.getAttribute && trigger.getAttribute('href')) || '';
+                const entryAttr = (trigger.getAttribute && trigger.getAttribute('data-cs-entry')) || '';
+                const text = (trigger.innerText || '').replace(/\s+/g, '');
+                let entryCode = entryAttr || (text.includes('买号') ? 'buy' : text.includes('消息') ? 'message' : 'header_cs');
+                e.preventDefault(); e.stopPropagation();
+                window.location.href = buildTargetChatUrl(href, entryCode);
+            }, true);
+
+            document.addEventListener('DOMContentLoaded', function() {
+                decorateLinks();
+                const wrapper = document.getElementById('swiperWrapper');
+                const dots = document.querySelectorAll('.swiper-dot');
+                const container = document.getElementById('swiperContainer');
+                const totalSlides = dots.length;
+                let currentIndex = 0, autoPlayTimer;
+
+                window.goToSlide = function(index) {
+                    if (index < 0) index = totalSlides - 1;
+                    if (index >= totalSlides) index = 0;
+                    currentIndex = index;
+                    wrapper.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+                    wrapper.style.transform = `translateX(-${currentIndex * 100}%)`;
+                    dots.forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
+                };
+
+                function startAutoPlay() { autoPlayTimer = setInterval(() => goToSlide(currentIndex + 1), 3500); }
+                function stopAutoPlay() { clearInterval(autoPlayTimer); }
+                dots.forEach((dot, index) => dot.addEventListener('click', () => { stopAutoPlay(); goToSlide(index); startAutoPlay(); }));
+
+                let startX = 0, endX = 0;
+                container.addEventListener('touchstart', e => { startX = e.touches[0].clientX; stopAutoPlay(); }, { passive: true });
+                container.addEventListener('touchmove', e => { endX = e.touches[0].clientX; }, { passive: true });
+                container.addEventListener('touchend', () => {
+                    const diff = startX - endX;
+                    if (Math.abs(diff) > 50) goToSlide(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+                    startAutoPlay();
+                });
+                startAutoPlay();
+            });
+
+            window.addEventListener('pageshow', function() { resolveRoomForClient(); decorateLinks(); });
+        })();
+    </script>
+</body>
+</html>
+```[cite: 7]

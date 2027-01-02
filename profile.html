@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>个人中心 - 盼之代售</title>
+    <link rel="shortcut icon" href="https://oss.pzds.com/mobile-favicon/favicon.ico" type="image/x-icon">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #f50032; --bg: #f5f6f8; --text: #1a1a1a; --sub: #8a8f99; --card-bg: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; padding-bottom: 80px; }
+        .header-user { display: flex; align-items: center; justify-content: space-between; padding: 20px 15px 15px; background: #fff; }
+        .user-left { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: #cce5ff; overflow: hidden; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-info h2 { font-size: 20px; font-weight: bold; color: var(--text); margin-bottom: 4px; }
+        .user-id { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 4px; }
+        .user-id svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+        .header-right-icons { display: flex; gap: 15px; }
+        .header-right-icons svg { width: 24px; height: 24px; fill: none; stroke: #333; stroke-width: 2; }
+        .member-card { margin: 0 15px 10px; border-radius: 16px; padding: 20px; background-image: url('https://img.remit.ee/i/bSnHdK99ISeV'); background-size: cover; background-position: center; height: 110px; display: flex; flex-direction: column; justify-content: center; }
+        .member-card h3 { font-size: 20px; color: #1a436e; margin-bottom: 6px; font-weight: bold; }
+        .member-card p { font-size: 13px; color: #5a7b9a; display: flex; align-items: center; gap: 4px; }
+        .member-card p svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; fill: none; }
+        .stats-card { margin: 0 15px 10px; background: var(--card-bg); border-radius: 16px; padding: 20px 15px 15px; margin-top: -20px; position: relative; z-index: 10; }
+        .stats-row { display: flex; justify-content: space-around; margin-bottom: 10px; }
+        .stat-item { text-align: center; position: relative; }
+        .stat-item .num { font-size: 24px; font-weight: bold; color: var(--text); margin-bottom: 4px; }
+        .stat-item .label { font-size: 13px; color: var(--sub); }
+        .tag-new { position: absolute; top: -5px; right: -15px; background: #ffebf0; color: var(--primary); font-size: 10px; padding: 2px 6px; border-radius: 8px 8px 8px 0; font-weight: bold; }
+        .section-card { margin: 10px 15px; background: var(--card-bg); border-radius: 16px; padding: 20px 15px; }
+        .section-title { font-size: 17px; font-weight: bold; color: var(--text); margin-bottom: 15px; }
+        .trade-grid { display: flex; justify-content: space-between; }
+        .trade-item { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #333; font-size: 13px; width: 25%; }
+        .trade-item svg { width: 32px; height: 32px; fill: none; stroke: #1a1a1a; stroke-width: 1.5; }
+        .activity-row { display: flex; justify-content: space-between; border-top: 1px solid #f0f0f0; margin-top: 15px; padding-top: 15px; }
+        .activity-item { flex: 1; display: flex; flex-direction: column; text-decoration: none; position: relative; }
+        .activity-item:not(:last-child)::after { content: ''; position: absolute; right: 0; top: 10px; bottom: 10px; width: 1px; background: #f0f0f0; }
+        .activity-item .title { font-size: 15px; font-weight: bold; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 2px; }
+        .activity-item .title svg { width: 12px; height: 12px; stroke: #333; stroke-width: 2; fill: none; }
+        .activity-item .desc { font-size: 12px; color: var(--sub); margin-bottom: 10px; }
+        .activity-item img.icon { width: 40px; height: 40px; object-fit: contain; }
+        .features-grid { display: flex; flex-wrap: wrap; row-gap: 20px; }
+        .feature-item { width: 25%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #333; font-size: 13px; }
+        .feature-item svg { width: 28px; height: 28px; fill: none; stroke: #1a1a1a; stroke-width: 1.5; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; align-items: center; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 200; padding-bottom: env(safe-area-inset-bottom); height: 65px; }
+        .nav-btn { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--sub); font-size: 11px; gap: 4px; width: 20%; }
+        .nav-btn.active { color: var(--text); font-weight: bold; }
+        .nav-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+        .nav-btn-add { position: relative; width: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #333; font-size: 11px; font-weight: bold; }
+        .add-circle { position: absolute; top: -30px; width: 56px; height: 56px; background: var(--primary); border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 32px; font-weight: 300; box-shadow: 0 4px 10px rgba(245,0,50,0.3); }
+        .nav-btn-add span { margin-top: 22px; }
+    </style>
+</head>
+<body>
+    <header class="header-user">
+        <div class="user-left">
+            <div class="avatar"><img src="https://img.remit.ee/i/bSnHdK99ISeV" alt="头像"></div>
+            <div class="user-info"><h2>盼宝701029</h2><div class="user-id">ID:170102934 <svg viewBox="0 0 24 24"><path d="M8 5H5v14h14v-3M15 3h6v6M10 14L21 3"/></svg></div></div>
+        </div>
+        <div class="header-right-icons">
+            <svg viewBox="0 0 24 24"><path d="M4 8V4h4M4 16v4h4M16 4h4v4M16 20h4v-4M9 12h6"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+    </header>
+
+    <div class="member-card"><h3>白银会员</h3><p>已解锁 5/18 项专属权益 <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></p></div>
+
+    <div class="stats-card">
+        <div class="stats-row">
+            <div class="stat-item"><div class="num">0</div><div class="label">收藏</div></div>
+            <div class="stat-item"><div class="num">0</div><div class="label">浏览</div></div>
+            <div class="stat-item"><div class="num">0</div><div class="label">盼币</div></div>
+            <div class="stat-item"><div class="num">0</div><div class="label">卡券</div><div class="tag-new">新</div></div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title">我的交易</div>
+        <div class="trade-grid">
+            <a href="javascript:;" class="trade-item"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 4h8v3H8zM9 12h6"/></svg><span>我买到的</span></a>
+            <a href="javascript:;" id="mySoldLink" class="trade-item" onclick="openSoldModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 12h8"/></svg><span>我卖出的</span></a>
+            <a href="javascript:;" id="myPublishedLink" class="trade-item" onclick="openPublishedModal()"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>我发布的</span></a>
+            <a href="javascript:;" class="trade-item"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM12 7v10M8 12h8"/></svg><span>我的售后</span></a>
+        </div>
+        <div class="activity-row">
+            <a href="javascript:;" class="activity-item"><div class="title">每日签到 <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div><div class="desc">再连签3天可领奖励</div><img src="https://oss.pzds.com/mobileV3/icon-home_valuationV2.png" class="icon" style="background:#ffebf0;border-radius:8px;"></a>
+            <a href="javascript:;" class="activity-item" style="padding-left:10px;"><div class="title">活动中心 <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div><div class="desc">抽奖有惊喜</div><img src="https://oss.pzds.com/mobileV3/icon-home_help.png" class="icon"></a>
+            <a href="javascript:;" class="activity-item" style="padding-left:10px;"><div class="title">推广返利 <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div><div class="desc">推荐有钱赚</div><img src="https://oss.pzds.com/mobileV3/icon-home_intermediary.png" class="icon"></a>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="features-grid">
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>追回中心</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>黑号查询</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM8 7v10M4 12h16"/></svg><span>投诉反馈</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>权益订单</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg><span>帮助中心</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6.5-5-3-5 3 1-6.5-4-4 5.5-.5z"/></svg><span>权益兑换</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>盼之公益</span></a>
+            <a href="javascript:;" class="feature-item"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM8 7V4h8v3M4 12h16"/></svg><span>商家入驻</span></a>
+        </div>
+    </div>
+
+    <div id="publishedModal" onclick="if(event.target===this) closePublishedModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000;align-items:flex-end;justify-content:center;">
+        <div style="width:100%;max-width:520px;max-height:82dvh;overflow-y:auto;background:#fff;border-top-left-radius:18px;border-top-right-radius:18px;padding:18px 16px calc(20px + env(safe-area-inset-bottom));">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 style="font-size:17px;font-weight:700;color:#111827;">我发布的</h3>
+                <button type="button" onclick="closePublishedModal()" style="border:none;background:none;font-size:24px;color:#6b7280;cursor:pointer;">&times;</button>
+            </div>
+            <div id="publishedListBody"></div>
+        </div>
+    </div>
+
+    <div id="soldModal" onclick="if(event.target===this) closeSoldModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000;align-items:flex-end;justify-content:center;">
+        <div style="width:100%;max-width:520px;max-height:82dvh;overflow-y:auto;background:#fff;border-top-left-radius:18px;border-top-right-radius:18px;padding:18px 16px calc(20px + env(safe-area-inset-bottom));">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 style="font-size:17px;font-weight:700;color:#111827;">我卖出的</h3>
+                <button type="button" onclick="closeSoldModal()" style="border:none;background:none;font-size:24px;color:#6b7280;cursor:pointer;">&times;</button>
+            </div>
+            <div id="soldListBody"></div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-btn"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>首页</a>
+        <a href="chat.html?entry=buy" data-cs-entry="buy" class="nav-btn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" ry="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>买号</a>
+        <a href="register.html?next=sell" data-sell-entry="sell" class="nav-btn-add"><div class="add-circle">+</div><span>我要卖</span></a>
+        <a href="chat.html?entry=message" data-cs-entry="message" class="nav-btn"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>消息</a>
+        <a href="profile.html" class="nav-btn active"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>我的</a>
+    </div>
+
+    <script>
+        (function() {
+            const SUPABASE_URL = 'https://gizyqxsnjxftblfeeuce.supabase.co';
+            const SUPABASE_KEY = 'sb_publishable_GyxOr6KearpQkRAJO9l87w_rzQTZNOh';
+            const GOODS_SOLD_PREFIX = '[GOODS_SOLD]';
+            const sbClient = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+            const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+            const REG_ROOMS_KEY = 'pz_reg_room_sessions_v1';
+            let PUBLISHED_KEY = '';
+            let SOLD_KEY = '';
+            const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+            function getSavedRoomId() {
+                try { const ls = window.localStorage && window.localStorage.getItem(ROOM_STORAGE_KEY); if (ls && ls.trim() && ls.trim() !== '888') return ls.trim(); } catch (e) {}
+                try { const ss = window.sessionStorage && window.sessionStorage.getItem(ROOM_STORAGE_KEY); if (ss && ss.trim() && ss.trim() !== '888') return ss.trim(); } catch (e) {}
+                try { if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) { const wn = window.name.slice('PZ_ROOM:'.length).trim(); if (wn && wn !== '888') return wn; } } catch (e) {}
+                return '';
+            }
+
+            function saveRoomId(val) {
+                const clean = String(val || '').trim();
+                if (!clean || clean === '888') return;
+                try { if (window.localStorage) window.localStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (window.sessionStorage) window.sessionStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) window.name = 'PZ_ROOM:' + clean; } catch (e) {}
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            let activeRoom = (urlParams.get('room') || '').trim();
+            if (!activeRoom || activeRoom === '888') activeRoom = getSavedRoomId();
+            if (!activeRoom || activeRoom === '888') {
+                activeRoom = 'VIP_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').toUpperCase() : Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 10).toUpperCase());
+                const u = new URL(window.location.href); u.searchParams.set('room', activeRoom);
+                if (window.history && window.history.replaceState) window.history.replaceState(null, '', u.toString());
+            }
+            saveRoomId(activeRoom);
+            PUBLISHED_KEY = 'pz_published_goods_v1:' + encodeURIComponent(activeRoom);
+            SOLD_KEY = 'pz_sold_goods_v1:' + encodeURIComponent(activeRoom);
+
+            function hasValidRoomRegistrationWithin12h(roomVal) {
+                if (!roomVal || roomVal === '888') return false;
+                try {
+                    const raw = window.localStorage && window.localStorage.getItem(REG_ROOMS_KEY);
+                    if (!raw) return false;
+                    const map = JSON.parse(raw);
+                    if (!map || typeof map !== 'object') return false;
+                    const rec = map[roomVal];
+                    if (!rec || typeof rec.registeredAt !== 'number') return false;
+                    return /^1\d{10}$/.test(String(rec.phone || '').trim()) && (Date.now() - rec.registeredAt) <= TWELVE_HOURS_MS;
+                } catch (e) { return false; }
+            }
+
+            function escapeHtml(s) {
+                return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+            }
+
+            function dedupeGoodsList(arr) {
+                const seen = new Set();
+                const out = [];
+                (Array.isArray(arr) ? arr : []).forEach(item => {
+                    if (!item || String(item.room || '') !== activeRoom) return;
+                    const key = item.id
+                        ? String(item.id)
+                        : `${item.gameName || ''}|${item.region || ''}|${item.price || ''}|${item.createdAt || item.soldAt || ''}`;
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    out.push(item);
+                });
+                return out;
+            }
+
+            function readList(key) {
+                try {
+                    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+                    return dedupeGoodsList(arr);
+                } catch (e) { return []; }
+            }
+
+            async function syncSoldFromServer() {
+                if (!sbClient || !activeRoom || activeRoom === '888') return;
+                const { data, error } = await sbClient
+                    .from('messages')
+                    .select('text')
+                    .eq('room', activeRoom)
+                    .order('id', { ascending: false })
+                    .limit(100);
+                if (error || !Array.isArray(data)) return;
+
+                const soldMarkers = [];
+                data.forEach(row => {
+                    const s = String(row && row.text || '');
+                    if (!s.startsWith(GOODS_SOLD_PREFIX)) return;
+                    try { const obj = JSON.parse(s.slice(GOODS_SOLD_PREFIX.length)); if (obj) soldMarkers.push(obj); } catch (e) {}
+                });
+                if (!soldMarkers.length) return;
+
+                let publishedList = readList(PUBLISHED_KEY);
+                let soldList = readList(SOLD_KEY);
+                let changed = false;
+
+                const remaining = [];
+                publishedList.forEach(item => {
+                    const matched = soldMarkers.find(m =>
+                        (m.id && item.id && m.id === item.id) ||
+                        (m.gameName === item.gameName && String(m.price || '') === String(item.price || ''))
+                    );
+                    if (matched) {
+                        const exists = soldList.some(s => (s.id && item.id && s.id === item.id) || (s.gameName === item.gameName && String(s.price || '') === String(item.price || '')));
+                        if (!exists) soldList.unshift({ ...item, status: 'sold', soldAt: matched.soldAt || Date.now() });
+                        changed = true;
+                    } else {
+                        remaining.push(item);
+                    }
+                });
+
+                soldMarkers.forEach(m => {
+                    const inPub = remaining.some(i => (m.id && i.id === m.id) || (m.gameName === i.gameName && String(m.price || '') === String(i.price || '')));
+                    const inSold = soldList.some(s => (m.id && s.id === s.id) || (m.gameName === s.gameName && String(m.price || '') === String(s.price || '')));
+                    if (!inPub && !inSold && (m.gameName || m.price)) {
+                        soldList.unshift({
+                            id: m.id || ('sold_' + (m.soldAt || Date.now())),
+                            room: activeRoom,
+                            gameName: m.gameName || '未命名游戏',
+                            region: m.region || '-',
+                            price: m.price || '0',
+                            thumb: m.thumb || '',
+                            screenshot: m.screenshot || '',
+                            status: 'sold',
+                            soldAt: m.soldAt || Date.now()
+                        });
+                        changed = true;
+                    }
+                });
+
+                if (changed) {
+                    localStorage.setItem(PUBLISHED_KEY, JSON.stringify(dedupeGoodsList(remaining).slice(0, 50)));
+                    localStorage.setItem(SOLD_KEY, JSON.stringify(dedupeGoodsList(soldList).slice(0, 50)));
+                }
+            }
+
+            function renderCards(list, emptyText, badgeText) {
+                const cleanList = dedupeGoodsList(list);
+                if (!cleanList.length) return `<div style="text-align:center;color:#8a8f99;padding:32px 0;font-size:14px;">${emptyText}</div>`;
+                return cleanList.map(item => `
+                    <div style="display:flex;gap:12px;padding:12px;border:1px solid #f0f1f4;border-radius:12px;margin-bottom:10px;background:#fafafa;">
+                        <img src="${escapeHtml(item.screenshot || item.thumb || '')}" alt="" style="width:68px;height:68px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#fff;">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span style="font-size:15px;font-weight:700;color:#111827;">${escapeHtml(item.gameName || '未命名游戏')}</span>
+                                <span style="font-size:11px;padding:2px 6px;border-radius:8px;background:${badgeText === '已卖出' ? '#dcfce7' : '#fff0f3'};color:${badgeText === '已卖出' ? '#16a34a' : '#f50032'};">${badgeText}</span>
+                            </div>
+                            <div style="font-size:12px;color:#6b7280;margin-top:4px;">区服：${escapeHtml(item.region || '-')} · 房间：${escapeHtml(item.room || '-')}</div>
+                            <div style="font-size:15px;font-weight:700;color:#f50032;margin-top:6px;">￥${escapeHtml(item.price || '0')}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            window.openPublishedModal = async function() {
+                await syncSoldFromServer();
+                document.getElementById('publishedListBody').innerHTML = renderCards(readList(PUBLISHED_KEY), '暂无已发布的商品', '发布中');
+                document.getElementById('publishedModal').style.display = 'flex';
+            };
+            window.closePublishedModal = function() { document.getElementById('publishedModal').style.display = 'none'; };
+
+            window.openSoldModal = async function() {
+                await syncSoldFromServer();
+                document.getElementById('soldListBody').innerHTML = renderCards(readList(SOLD_KEY), '暂无已卖出的商品', '已卖出');
+                document.getElementById('soldModal').style.display = 'flex';
+            };
+            window.closeSoldModal = function() { document.getElementById('soldModal').style.display = 'none'; };
+
+            function decorateLinks() {
+                const registered12h = hasValidRoomRegistrationWithin12h(activeRoom);
+                document.querySelectorAll('a[href]').forEach(function(link) {
+                    const href = link.getAttribute('href') || '';
+                    if (href === 'javascript:;') return;
+                    try {
+                        if (link.hasAttribute('data-sell-entry') || href.includes('register.html') || href.includes('sell.html')) {
+                            const targetPage = registered12h ? 'sell.html' : 'register.html';
+                            link.setAttribute('href', targetPage + '?room=' + encodeURIComponent(activeRoom) + '&next=sell');
+                        } else if (href.includes('chat.html')) {
+                            const u = new URL(href, window.location.href);
+                            u.searchParams.set('room', activeRoom);
+                            link.setAttribute('href', 'chat.html' + u.search);
+                        } else if (href.includes('index.html')) {
+                            link.setAttribute('href', 'index.html?room=' + encodeURIComponent(activeRoom));
+                        } else if (href.includes('profile.html')) {
+                            link.setAttribute('href', 'profile.html?room=' + encodeURIComponent(activeRoom));
+                        }
+                    } catch (e) {}
+                });
+            }
+
+            decorateLinks();
+            syncSoldFromServer().then(() => {
+                if (urlParams.get('tab') === 'published') openPublishedModal();
+                if (urlParams.get('tab') === 'sold') openSoldModal();
+            });
+            window.addEventListener('pageshow', () => { decorateLinks(); syncSoldFromServer(); });
+        })();
+    </script>
+</body>
+</html>

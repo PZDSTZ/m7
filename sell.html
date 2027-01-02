@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>极速卖 秒到账 - 盼之代售</title>
+    <link rel="shortcut icon" href="https://oss.pzds.com/mobile-favicon/favicon.ico" type="image/x-icon">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary: #f50032; --bg: #f6f7f9; --card: #ffffff; --text: #111827; --sub: #6b7280; --border: #e5e7eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { min-height: 100%; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--text); background: linear-gradient(180deg, #fff5f6 0%, #f7f8fa 28%, #f4f5f7 100%); padding: 28px 18px calc(92px + env(safe-area-inset-bottom)); }
+        .page-wrap { max-width: 460px; margin: 0 auto; }
+        .hero-header { margin-bottom: 22px; }
+        .hero-title { font-size: 32px; font-weight: 800; color: #111827; letter-spacing: -0.5px; line-height: 1.2; }
+        .hero-subtitle { margin-top: 8px; font-size: 16px; color: #6b7280; font-weight: 500; }
+        .game-card { background: #ffffff; border-radius: 22px; padding: 22px 16px 20px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04); position: relative; }
+        .game-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 0 4px; }
+        .game-card-title { font-size: 21px; font-weight: 700; color: #111827; line-height: 1.3; }
+        .game-card-title span { color: #6b7280; font-weight: 500; margin-left: 2px; }
+        .game-card-desc { margin-top: 6px; font-size: 13px; color: #6b7280; }
+        .hero-box-icon { width: 82px; height: 68px; object-fit: contain; flex-shrink: 0; margin-top: -12px; border-radius: 12px; }
+        .game-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 8px; }
+        .game-btn { border: none; background: transparent; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; padding: 2px 0; color: #1f2937; }
+        .game-icon-wrap { position: relative; width: 54px; height: 54px; border-radius: 14px; overflow: hidden; background: #f3f4f6; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); margin-bottom: 7px; }
+        .game-icon-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .tag-pc { position: absolute; right: 0; bottom: 0; background: #16a34a; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 4px; border-top-left-radius: 6px; line-height: 1.2; }
+        .tag-mobile { position: absolute; right: 0; bottom: 0; background: #ef4444; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 4px; border-top-left-radius: 6px; line-height: 1.2; }
+        .game-name { font-size: 12px; color: #1f2937; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .more-games-btn { width: 100%; height: 50px; margin-top: 20px; border: none; border-radius: 12px; background: #1f2329; color: #ffffff; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .recycle-card { margin-top: 14px; background: #ffffff; border-radius: 20px; padding: 20px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03); cursor: pointer; }
+        .recycle-title { font-size: 20px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 4px; }
+        .recycle-meta { margin-top: 10px; font-size: 14px; color: #6b7280; display: flex; align-items: center; gap: 10px; }
+        .quick-publish-row { margin-top: 22px; text-align: center; }
+        .quick-publish-link { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; color: #4b5563; border: none; background: transparent; cursor: pointer; }
+        .bottom-close-wrap { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 50; pointer-events: none; }
+        .bottom-close-btn { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; border: none; background: #f3f4f6; color: #374151; font-size: 24px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .sheet-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 1000; align-items: flex-end; justify-content: center; }
+        .sheet-card { width: 100%; max-width: 520px; background: #ffffff; border-top-left-radius: 22px; border-top-right-radius: 22px; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); max-height: 90dvh; overflow-y: auto; }
+        .sheet-header { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 18px; }
+        .sheet-title { font-size: 18px; font-weight: 700; color: #111827; }
+        .sheet-close { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: none; background: transparent; color: #6b7280; font-size: 26px; cursor: pointer; }
+        .stepper { display: grid; grid-template-columns: repeat(4, 1fr); position: relative; margin-bottom: 22px; }
+        .stepper::before { content: ""; position: absolute; top: 14px; left: 12.5%; right: 12.5%; height: 2px; background: #e5e7eb; z-index: 0; }
+        .step-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .step-circle { width: 28px; height: 28px; border-radius: 50%; background: #e5e7eb; color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+        .step-item.active .step-circle, .step-item.done .step-circle { background: #1f2329; }
+        .step-label { font-size: 12px; color: #9ca3af; font-weight: 500; }
+        .step-item.active .step-label, .step-item.done .step-label { color: #111827; font-weight: 600; }
+        .step-panel { display: none; }
+        .step-panel.active { display: block; }
+        .field-label { display: block; font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 12px; }
+        .field-input, .select-trigger { width: 100%; height: 50px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0 14px; font-size: 15px; color: #111827; background: #fff; outline: none; display: flex; align-items: center; justify-content: space-between; }
+        .select-trigger { cursor: pointer; }
+        .select-trigger.placeholder { color: #6b7280; }
+        .region-list { display: none; margin-top: 10px; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: #fff; }
+        .region-list.open { display: block; }
+        .region-option { width: 100%; padding: 13px 14px; border: none; border-bottom: 1px solid #f3f4f6; background: #fff; color: #111827; font-size: 15px; text-align: left; cursor: pointer; }
+        .region-option.selected { background: #fff5f6; color: var(--primary); font-weight: 600; }
+        .upload-box { width: 100%; min-height: 270px; border: 1.5px dashed #d1d5db; border-radius: 16px; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; overflow: hidden; padding: 12px; }
+        .upload-plus { font-size: 38px; color: #9ca3af; font-weight: 300; line-height: 1; }
+        .upload-tip { font-size: 15px; color: #6b7280; }
+        .upload-preview { display: none; width: 100%; max-height: 280px; object-fit: contain; border-radius: 10px; }
+        .sheet-tip { min-height: 18px; margin-top: 10px; font-size: 13px; color: var(--primary); }
+        .sheet-actions { display: flex; gap: 12px; margin-top: 22px; }
+        .btn-prev { flex: 1; height: 50px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; color: #111827; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .btn-next { flex: 1; height: 50px; border: none; border-radius: 12px; background: #1f2329; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .btn-next.full { flex: none; width: 100%; }
+        .toast-modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 1200; align-items: center; justify-content: center; padding: 18px; }
+        .toast-card { width: 100%; max-width: 310px; background: #fff; border-radius: 16px; padding: 22px 18px; text-align: center; }
+        .toast-title { font-size: 17px; font-weight: 700; color: #111827; margin-bottom: 8px; }
+        .toast-desc { font-size: 14px; color: #4b5563; margin-bottom: 16px; }
+        .toast-btn { width: 100%; height: 40px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="page-wrap">
+        <header class="hero-header"><h1 class="hero-title">极速卖 秒到账</h1><p class="hero-subtitle">盼之累计成交量 163426262</p></header>
+        <section class="game-card">
+            <div class="game-card-top">
+                <div><div class="game-card-title">选择出售的游戏 <span>&gt;</span></div><div class="game-card-desc">品类齐全，全游支持</div></div>
+                <img class="hero-box-icon" src="https://img.remit.ee/i/PzvJzIQKUhB1" alt="游戏盒" onerror="this.onerror=null;this.src='https://oss.pzds.com/mobileV3/icon-home_valuationV2.png';">
+            </div>
+            <div class="game-grid">
+                <button type="button" class="game-btn" onclick="openPublishSheet('无畏契约', 'https://img.remit.ee/i/wipKM1ZQOtZ1', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/wipKM1ZQOtZ1" alt="无畏契约"><span class="tag-pc">端游</span></span><span class="game-name">无畏契约</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('王者荣耀', 'https://img.remit.ee/i/bDSrd2kuZgn5', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/bDSrd2kuZgn5" alt="王者荣耀"></span><span class="game-name">王者荣耀</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('和平精英', 'https://img.remit.ee/i/2qwmOkbt1Mw0', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/2qwmOkbt1Mw0" alt="和平精英"></span><span class="game-name">和平精英</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('三角洲行动', 'https://img.remit.ee/i/eCqz30rPmlim', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/eCqz30rPmlim" alt="三角洲行动"></span><span class="game-name">三角洲行动</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('逆水寒手游', 'https://img.remit.ee/i/9K1YnoeDCFni', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/9K1YnoeDCFni" alt="逆水寒手游"><span class="tag-mobile">手游</span></span><span class="game-name">逆水寒手游</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('原神', 'https://img.remit.ee/i/p65Mnci5QeQt', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/p65Mnci5QeQt" alt="原神"></span><span class="game-name">原神</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('超自然行动组', 'https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3', false)"><span class="game-icon-wrap"><img src="https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" alt="超自然行动组"></span><span class="game-name">超自然行...</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('光遇', 'https://img.remit.ee/i/l9cY8ZvWd97N', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/l9cY8ZvWd97N" alt="光遇"></span><span class="game-name">光遇</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('火影忍者', 'https://img.remit.ee/i/x3ejlkcNqGjm', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/x3ejlkcNqGjm" alt="火影忍者"></span><span class="game-name">火影忍者</span></button>
+                <button type="button" class="game-btn" onclick="openPublishSheet('蛋仔派对', 'https://img.remit.ee/i/F1KOXs3zrrTF', false)"><span class="game-icon-wrap"><img src="https://img.remit.ee/i/F1KOXs3zrrTF" alt="蛋仔派对"></span><span class="game-name">蛋仔派对</span></button>
+            </div>
+            <button type="button" class="more-games-btn" onclick="openPublishSheet('', 'https://pzdsoss.pzds.com/c2im/conversationInfo/20240423/im_nmCMpsRY.png', true)">2000+ 更多游戏</button>
+        </section>
+
+        <section class="recycle-card" onclick="goRoomChat('recycle')">
+            <div class="recycle-title">账号回收 <span>&gt;</span></div>
+            <div class="recycle-meta"><span>官方合作商</span><span class="divider">|</span><span>0手续费</span><span class="divider">|</span><span>极速到账</span></div>
+        </section>
+        <div class="quick-publish-row"><button type="button" class="quick-publish-link" onclick="goRoomChat('sell')">免填信息，一键上架 &rarr;</button></div>
+    </div>
+
+    <div class="bottom-close-wrap"><button type="button" class="bottom-close-btn" onclick="goBackHome()" aria-label="关闭">&times;</button></div>
+
+    <div id="publishSheet" class="sheet-backdrop" onclick="if(event.target===this) closePublishSheet()">
+        <div class="sheet-card">
+            <div class="sheet-header"><div class="sheet-title">发布商品</div><button type="button" class="sheet-close" onclick="closePublishSheet()" aria-label="关闭">&times;</button></div>
+            <div class="stepper" id="stepper">
+                <div class="step-item active" data-step="1"><div class="step-circle">1</div><div class="step-label">游戏名称</div></div>
+                <div class="step-item" data-step="2"><div class="step-circle">2</div><div class="step-label">游戏区服</div></div>
+                <div class="step-item" data-step="3"><div class="step-circle">3</div><div class="step-label">上传截图</div></div>
+                <div class="step-item" data-step="4"><div class="step-circle">4</div><div class="step-label">售价</div></div>
+            </div>
+            <div class="step-panel active" id="stepPanel1">
+                <label class="field-label" for="gameNameInput">游戏名称</label>
+                <input type="text" id="gameNameInput" class="field-input" placeholder="请输入游戏名称" maxlength="40" autocomplete="off">
+                <div class="sheet-tip" id="step1Tip"></div>
+                <div class="sheet-actions"><button type="button" class="btn-next full" onclick="goStep(2)">下一步</button></div>
+            </div>
+            <div class="step-panel" id="stepPanel2">
+                <div class="field-label">游戏区服</div>
+                <button type="button" class="select-trigger placeholder" id="regionTrigger" onclick="toggleRegionList()"><span id="regionTriggerText">请选择区服</span><span>&#8964;</span></button>
+                <div class="region-list" id="regionList">
+                    <button type="button" class="region-option" data-val="iosQQ区" onclick="selectRegion('iosQQ区')">iosQQ区</button>
+                    <button type="button" class="region-option" data-val="ios微信区" onclick="selectRegion('ios微信区')">ios微信区</button>
+                    <button type="button" class="region-option" data-val="安卓QQ区" onclick="selectRegion('安卓QQ区')">安卓QQ区</button>
+                    <button type="button" class="region-option" data-val="安卓微信区" onclick="selectRegion('安卓微信区')">安卓微信区</button>
+                    <button type="button" class="region-option" data-val="其他" onclick="selectRegion('其他')">其他</button>
+                </div>
+                <div class="sheet-tip" id="step2Tip"></div>
+                <div class="sheet-actions"><button type="button" class="btn-prev" onclick="goStep(1)">上一步</button><button type="button" class="btn-next" onclick="goStep(3)">下一步</button></div>
+            </div>
+            <div class="step-panel" id="stepPanel3">
+                <div class="field-label">游戏主页截图（仅一张）</div>
+                <input type="file" id="shotFileInput" accept="image/*" style="display:none;" onchange="handleShotChange(event)">
+                <div class="upload-box" onclick="document.getElementById('shotFileInput').click()">
+                    <div class="upload-plus" id="uploadPlus">+</div>
+                    <div class="upload-tip" id="uploadTip">点击上传截图</div>
+                    <img id="uploadPreview" class="upload-preview" alt="游戏主页截图">
+                </div>
+                <div class="sheet-tip" id="step3Tip"></div>
+                <div class="sheet-actions"><button type="button" class="btn-prev" onclick="goStep(2)">上一步</button><button type="button" class="btn-next" onclick="goStep(4)">下一步</button></div>
+            </div>
+            <div class="step-panel" id="stepPanel4">
+                <label class="field-label" for="priceInput">售价</label>
+                <input type="number" id="priceInput" class="field-input" placeholder="请输入售价（元）" min="1" step="0.01" inputmode="decimal">
+                <div class="sheet-tip" id="step4Tip"></div>
+                <div class="sheet-actions"><button type="button" class="btn-prev" onclick="goStep(3)">上一步</button><button type="button" class="btn-next" onclick="submitPublish()">发布商品</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="publishToast" class="toast-modal">
+        <div class="toast-card">
+            <div class="toast-title">发布成功</div>
+            <div class="toast-desc">商品已保存并同步至当前房间，可在「我的 - 我发布的」中查看。</div>
+            <button type="button" class="toast-btn" onclick="goProfilePublished()">前往我发布的</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+            const REG_ROOMS_KEY = 'pz_reg_room_sessions_v1';
+            let PUBLISHED_KEY = '';
+            const PUBLISHED_MSG_PREFIX = '[USER_PUBLISHED_GOODS]';
+            const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+            const DEFAULT_THUMB = 'https://pzdsoss.pzds.com/c2im/conversationInfo/20240423/im_nmCMpsRY.png';
+
+            const SB_URL = 'https://gizyqxsnjxftblfeeuce.supabase.co';
+            const SB_KEY = 'sb_publishable_GyxOr6KearpQkRAJO9l87w_rzQTZNOh';
+            const STORAGE_BUCKET = 'chat-images';
+            const sbClient = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+            let currentGameImg = DEFAULT_THUMB, selectedRegion = '', shotDataUrl = '', shotFileObj = null;
+
+            function saveRoomId(val) {
+                const clean = String(val || '').trim();
+                if (!clean || clean === '888') return;
+                try { if (window.localStorage) window.localStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (window.sessionStorage) window.sessionStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) window.name = 'PZ_ROOM:' + clean; } catch (e) {}
+            }
+
+            function getSavedRoomId() {
+                try { const ls = window.localStorage && window.localStorage.getItem(ROOM_STORAGE_KEY); if (ls && ls.trim() && ls.trim() !== '888') return ls.trim(); } catch (e) {}
+                try { const ss = window.sessionStorage && window.sessionStorage.getItem(ROOM_STORAGE_KEY); if (ss && ss.trim() && ss.trim() !== '888') return ss.trim(); } catch (e) {}
+                try { if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) { const wn = window.name.slice('PZ_ROOM:'.length).trim(); if (wn && wn !== '888') return wn; } } catch (e) {}
+                return '';
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            let roomId = (params.get('room') || '').trim();
+            if (!roomId || roomId === '888') {
+                roomId = 'user_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+                const u = new URL(window.location.href); u.searchParams.set('room', roomId);
+                if (window.history && window.history.replaceState) window.history.replaceState(null, '', u.toString());
+            }
+            saveRoomId(roomId);
+            PUBLISHED_KEY = 'pz_published_goods_v1:' + encodeURIComponent(roomId);
+
+            function hasValidRoomRegistrationWithin12h(targetRoom) {
+                if (!targetRoom || targetRoom === '888') return false;
+                try {
+                    const raw = window.localStorage && window.localStorage.getItem(REG_ROOMS_KEY);
+                    if (!raw) return false;
+                    const map = JSON.parse(raw);
+                    if (!map || typeof map !== 'object') return false;
+                    const rec = map[targetRoom];
+                    if (!rec || typeof rec.registeredAt !== 'number') return false;
+                    return /^1\d{10}$/.test(String(rec.phone || '').trim()) && (Date.now() - rec.registeredAt) <= TWELVE_HOURS_MS;
+                } catch (e) { return false; }
+            }
+
+            window.goBackHome = function() { const u = new URL('index.html', window.location.href); if (roomId) u.searchParams.set('room', roomId); window.location.href = u.toString(); };
+            window.goRoomChat = function(entryName) { const u = new URL('chat.html', window.location.href); if (roomId) u.searchParams.set('room', roomId); u.searchParams.set('entry', entryName || 'sell'); window.location.href = u.toString(); };
+
+            window.openPublishSheet = function(gameName, imgUrl, isMoreGame) {
+                currentGameImg = imgUrl || DEFAULT_THUMB; selectedRegion = ''; shotDataUrl = ''; shotFileObj = null;
+                document.getElementById('gameNameInput').value = gameName || '';
+                document.getElementById('priceInput').value = ''; document.getElementById('shotFileInput').value = '';
+                document.getElementById('regionTriggerText').textContent = '请选择区服';
+                document.getElementById('regionTrigger').classList.add('placeholder');
+                document.getElementById('regionList').classList.remove('open');
+                document.querySelectorAll('.region-option').forEach(btn => btn.classList.remove('selected'));
+                document.getElementById('uploadPreview').src = ''; document.getElementById('uploadPreview').style.display = 'none';
+                document.getElementById('uploadPlus').style.display = 'block'; document.getElementById('uploadTip').style.display = 'block';
+                ['step1Tip', 'step2Tip', 'step3Tip', 'step4Tip'].forEach(id => { document.getElementById(id).textContent = ''; });
+                goStep(1); document.getElementById('publishSheet').style.display = 'flex';
+                if (isMoreGame) setTimeout(() => document.getElementById('gameNameInput').focus(), 60);
+            };
+            window.closePublishSheet = function() { document.getElementById('publishSheet').style.display = 'none'; };
+
+            window.goStep = function(stepNum) {
+                const gameName = document.getElementById('gameNameInput').value.trim();
+                if (stepNum > 1 && !gameName) return (document.getElementById('step1Tip').textContent = '请输入游戏名称');
+                if (stepNum > 2 && !selectedRegion) return (document.getElementById('step2Tip').textContent = '请选择区服');
+                if (stepNum > 3 && !shotDataUrl) return (document.getElementById('step3Tip').textContent = '请先上传游戏主页截图');
+                document.querySelectorAll('.step-panel').forEach((el, idx) => el.classList.toggle('active', idx + 1 === stepNum));
+                document.querySelectorAll('.step-item').forEach(item => {
+                    const s = Number(item.getAttribute('data-step'));
+                    item.classList.toggle('active', s === stepNum); item.classList.toggle('done', s < stepNum);
+                });
+            };
+
+            window.toggleRegionList = function() { document.getElementById('regionList').classList.toggle('open'); };
+            window.selectRegion = function(val) {
+                selectedRegion = val;
+                document.getElementById('regionTriggerText').textContent = val;
+                document.getElementById('regionTrigger').classList.remove('placeholder');
+                document.getElementById('regionList').classList.remove('open');
+                document.getElementById('step2Tip').textContent = '';
+                document.querySelectorAll('.region-option').forEach(btn => btn.classList.toggle('selected', btn.getAttribute('data-val') === val));
+            };
+
+            window.handleShotChange = function(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file || !file.type.startsWith('image/')) return (document.getElementById('step3Tip').textContent = '请选择图片文件');
+                shotFileObj = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    shotDataUrl = e.target.result || '';
+                    const preview = document.getElementById('uploadPreview');
+                    preview.src = shotDataUrl; preview.style.display = 'block';
+                    document.getElementById('uploadPlus').style.display = 'none'; document.getElementById('uploadTip').style.display = 'none';
+                    document.getElementById('step3Tip').textContent = '';
+                };
+                reader.readAsDataURL(file);
+            };
+
+            async function uploadShotIfPossible(file, dataUrl) {
+                if (!sbClient || !file) return dataUrl && dataUrl.length < 180000 ? dataUrl : '';
+                try {
+                    const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = dataUrl; });
+                    const maxW = 640, w = Math.min(maxW, img.width), h = Math.round(img.height * (w / img.width));
+                    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.65));
+                    const filePath = `goods_${String(roomId).replace(/[^a-zA-Z0-9_-]/g, '_')}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+                    const { error } = await sbClient.storage.from(STORAGE_BUCKET).upload(filePath, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: false });
+                    if (error) return dataUrl && dataUrl.length < 180000 ? dataUrl : '';
+                    return sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(filePath).data.publicUrl;
+                } catch (e) {
+                    return dataUrl && dataUrl.length < 180000 ? dataUrl : '';
+                }
+            }
+
+            async function syncPublishedGoodsToRoom(item, uploadedShotUrl) {
+                if (!sbClient || !roomId || roomId === '888') return;
+                try {
+                    const payload = {
+                        id: item.id,
+                        room: roomId,
+                        gameName: item.gameName,
+                        region: item.region,
+                        price: item.price,
+                        thumb: item.thumb || DEFAULT_THUMB,
+                        screenshot: uploadedShotUrl || '',
+                        createdAt: item.createdAt
+                    };
+                    await sbClient.from('messages').insert([{
+                        room: roomId,
+                        sender: 'user',
+                        text: PUBLISHED_MSG_PREFIX + JSON.stringify(payload)
+                    }]);
+                } catch (e) {}
+            }
+
+            window.submitPublish = async function() {
+                const gameName = document.getElementById('gameNameInput').value.trim();
+                const price = document.getElementById('priceInput').value.trim();
+                if (!price || Number(price) <= 0) return (document.getElementById('step4Tip').textContent = '请输入有效的售价（元）');
+                const item = { id: 'goods_' + Date.now(), room: roomId, gameName, region: selectedRegion, price, thumb: currentGameImg, screenshot: shotDataUrl, createdAt: Date.now() };
+                try {
+                    const stored = JSON.parse(localStorage.getItem(PUBLISHED_KEY) || '[]');
+                    const list = Array.isArray(stored) ? stored.filter(x => x && String(x.room || '') === roomId) : [];
+                    list.unshift(item);
+                    localStorage.setItem(PUBLISHED_KEY, JSON.stringify(list.slice(0, 50)));
+                } catch (e) {}
+                const uploadedShotUrl = await uploadShotIfPossible(shotFileObj, shotDataUrl);
+                await syncPublishedGoodsToRoom(item, uploadedShotUrl);
+                closePublishSheet();
+                document.getElementById('publishToast').style.display = 'flex';
+            };
+
+            window.goProfilePublished = function() {
+                const u = new URL('profile.html', window.location.href);
+                if (roomId) u.searchParams.set('room', roomId);
+                u.searchParams.set('tab', 'published');
+                window.location.href = u.toString();
+            };
+
+            if (!hasValidRoomRegistrationWithin12h(roomId)) {
+                const regUrl = new URL('register.html', window.location.href);
+                regUrl.searchParams.set('room', roomId);
+                regUrl.searchParams.set('next', 'sell');
+                window.location.replace(regUrl.toString());
+            }
+        })();
+    </script>
+</body>
+</html>

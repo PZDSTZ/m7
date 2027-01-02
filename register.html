@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>盼之账号 - 注册账号</title>
+    <style>
+        :root { --primary: #e6002d; --primary-dark: #c90027; --input-bg: #ffffff; --input-border: #f5d0d6; --text: #1a1a1a; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { min-height: 100%; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--text); background: linear-gradient(180deg, #ffe7ea 0%, #fff6f7 26%, #ffffff 52%, #ffffff 100%); display: flex; flex-direction: column; padding: 0 24px calc(24px + env(safe-area-inset-bottom)); }
+        .top-bar { display: flex; justify-content: flex-end; padding-top: calc(16px + env(safe-area-inset-top)); }
+        .close-btn { width: 36px; height: 36px; border: none; background: transparent; color: #1f2937; font-size: 28px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .brand-box { text-align: center; margin-top: 18px; margin-bottom: 36px; }
+        .brand-logo { display: inline-block; font-size: 42px; font-weight: 900; letter-spacing: -1.5px; color: #111827; position: relative; line-height: 1.05; }
+        .brand-logo::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -4px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, #111827 0%, #ef4444 55%, #f97316 100%); transform: rotate(-1.5deg); }
+        .brand-subtitle { margin-top: 18px; font-size: 16px; font-weight: 500; color: #374151; }
+        .form-section { width: 100%; max-width: 420px; margin: 0 auto; }
+        .field-title { font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 14px; }
+        .field-title.password-title { margin-top: 24px; }
+        .phone-row { display: flex; align-items: center; height: 54px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; padding: 0 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+        .phone-row:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230, 0, 45, 0.08); }
+        .country-code { font-size: 16px; font-weight: 600; color: #111827; padding-right: 14px; margin-right: 14px; border-right: 1px solid #f0c2c9; line-height: 20px; flex-shrink: 0; }
+        .phone-input { flex: 1; min-width: 0; border: none; background: transparent; font-size: 17px; font-weight: 500; color: #111827; outline: none; letter-spacing: 0.4px; }
+        .clear-btn { width: 22px; height: 22px; border-radius: 50%; border: none; background: #e5a9b2; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .clear-btn:hover { background: var(--primary); }
+        .password-row { display: flex; align-items: center; height: 54px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; padding: 0 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+        .password-row:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230, 0, 45, 0.08); }
+        .password-input { flex: 1; min-width: 0; border: none; background: transparent; font-size: 16px; color: #111827; outline: none; }
+        .forgot-btn { border: none; background: transparent; color: var(--primary); font-size: 15px; font-weight: 500; padding-left: 14px; margin-left: 10px; border-left: 1px solid #f0c2c9; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .toggle-pwd-btn { border: none; background: transparent; color: #9f5b66; font-size: 12px; padding: 0 6px; cursor: pointer; flex-shrink: 0; }
+        .primary-btn { width: 100%; height: 50px; margin-top: 28px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 16px rgba(230, 0, 45, 0.22); }
+        .primary-btn:active { background: var(--primary-dark); }
+        .tip-msg { margin-top: 12px; min-height: 20px; font-size: 13px; color: var(--primary); text-align: center; }
+        .footer-area { margin-top: auto; padding-top: 48px; width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
+        .quick-icons { display: flex; justify-content: center; gap: 28px; margin-bottom: 24px; }
+        .circle-action { width: 52px; height: 52px; border-radius: 50%; border: 1px solid #f5d0d6; background: #fff5f6; color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .circle-action svg { width: 22px; height: 22px; fill: currentColor; }
+        .agreement-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #6b7280; line-height: 1.55; }
+        .agreement-row input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--primary); color: #fff; flex-shrink: 0; margin-top: 2px; cursor: pointer; position: relative; }
+        .agreement-row input[type="checkbox"]:checked::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; }
+        .agreement-row input[type="checkbox"]:not(:checked) { background: #e5d5d8; }
+        .agreement-row a { color: #111827; text-decoration: none; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="top-bar"><button type="button" class="close-btn" onclick="goBackHome()" aria-label="关闭">×</button></div>
+    <div class="brand-box"><div class="brand-logo">Panzhi</div><div class="brand-subtitle">欢迎注册盼之账号</div></div>
+
+    <form class="form-section" onsubmit="handleRegisterSubmit(event)">
+        <div class="field-title">请输入手机号</div>
+        <div class="phone-row">
+            <span class="country-code">+86</span>
+            <input type="tel" id="phoneInput" class="phone-input" placeholder="请输入手机号" maxlength="11" inputmode="numeric" autocomplete="tel">
+            <button type="button" class="clear-btn" onclick="clearPhone()" aria-label="清空手机号">X<br></button>
+        </div>
+
+        <div class="field-title password-title">设置登录密码</div>
+        <div class="password-row">
+            <input type="password" id="passwordInput" class="password-input" placeholder="请设置登录密码（至少6位）" autocomplete="new-password">
+            <button type="button" class="toggle-pwd-btn" id="togglePwdBtn" onclick="togglePasswordVisibility()">显示</button>
+        </div>
+
+        <button type="submit" class="primary-btn">下一步</button>
+        <div id="tipMsg" class="tip-msg"></div>
+    </form>
+
+    <div class="footer-area">
+        <div class="quick-icons">
+            <button type="button" class="circle-action" onclick="goChat()" title="联系客服" aria-label="联系客服"><svg viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.52 1.22 4.79 3.17 6.38L4.4 21.5l3.68-1.84c1.24.38 2.56.59 3.92.59 5.52 0 10-3.92 10-8.75S17.52 3 12 3zm-4 9.75a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"></path></svg></button>
+        </div>
+        <label class="agreement-row">
+            <input type="checkbox" id="agreeCheckbox" checked="">
+            <span>已阅读并同意 <a href="javascript:void(0)" onclick="showDocTip('盼之账号服务协议')">《盼之账号服务协议》</a> <a href="javascript:void(0)" onclick="showDocTip('盼之隐私保护指引')">《盼之隐私保护指引》</a>，未注册用户将自动创建账号。</span>
+        </label>
+    </div>
+
+    <script>
+        const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+        const REG_ROOMS_KEY = 'pz_reg_room_sessions_v1';
+        const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+        function readSavedRoomId() {
+            try { const ls = window.localStorage && window.localStorage.getItem(ROOM_STORAGE_KEY); if (ls && ls.trim() && ls.trim() !== '888') return ls.trim(); } catch (e) {}
+            try { const ss = window.sessionStorage && window.sessionStorage.getItem(ROOM_STORAGE_KEY); if (ss && ss.trim() && ss.trim() !== '888') return ss.trim(); } catch (e) {}
+            try { if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) { const wn = window.name.slice('PZ_ROOM:'.length).trim(); if (wn && wn !== '888') return wn; } } catch (e) {}
+            return '';
+        }
+
+        function saveRoomId(val) {
+            const clean = String(val || '').trim();
+            if (!clean || clean === '888') return;
+            try { if (window.localStorage) window.localStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+            try { if (window.sessionStorage) window.sessionStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+            try { if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) window.name = 'PZ_ROOM:' + clean; } catch (e) {}
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        let roomId = (params.get('room') || '').trim();
+        if (!roomId || roomId === '888') roomId = readSavedRoomId();
+        if (!roomId || roomId === '888') {
+            roomId = 'VIP_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').toUpperCase() : Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 10).toUpperCase());
+            const u = new URL(window.location.href); u.searchParams.set('room', roomId);
+            if (window.history && window.history.replaceState) window.history.replaceState(null, '', u.toString());
+        }
+        saveRoomId(roomId);
+
+        function hasValidRoomRegistrationWithin12h(targetRoom) {
+            if (!targetRoom || targetRoom === '888') return false;
+            try {
+                const raw = window.localStorage && window.localStorage.getItem(REG_ROOMS_KEY);
+                if (!raw) return false;
+                const map = JSON.parse(raw);
+                if (!map || typeof map !== 'object') return false;
+                const rec = map[targetRoom];
+                if (!rec || typeof rec.registeredAt !== 'number') return false;
+                return /^1\d{10}$/.test(String(rec.phone || '').trim()) && (Date.now() - rec.registeredAt) <= TWELVE_HOURS_MS;
+            } catch (e) { return false; }
+        }
+
+        function saveRoomRegistration(targetRoom, phone) {
+            if (!targetRoom || targetRoom === '888') return;
+            try {
+                let map = {};
+                const raw = window.localStorage && window.localStorage.getItem(REG_ROOMS_KEY);
+                if (raw) { const parsed = JSON.parse(raw); if (parsed && typeof parsed === 'object') map = parsed; }
+                const now = Date.now();
+                Object.keys(map).forEach(k => { if (!map[k] || typeof map[k].registeredAt !== 'number' || (now - map[k].registeredAt) > TWELVE_HOURS_MS) delete map[k]; });
+                map[targetRoom] = { phone: String(phone || '').trim(), registeredAt: now };
+                window.localStorage.setItem(REG_ROOMS_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function buildSellUrl() {
+            const url = new URL('sell.html', window.location.href);
+            if (roomId) url.searchParams.set('room', roomId);
+            url.searchParams.set('next', 'sell');
+            return url.toString();
+        }
+
+        function goBackHome() {
+            const url = new URL('index.html', window.location.href);
+            if (roomId) url.searchParams.set('room', roomId);
+            window.location.href = url.toString();
+        }
+
+        function goChat(entryName) {
+            const url = new URL('chat.html', window.location.href);
+            if (roomId) url.searchParams.set('room', roomId);
+            url.searchParams.set('entry', entryName || 'sell_register');
+            window.location.href = url.toString();
+        }
+
+        function clearPhone() { const el = document.getElementById('phoneInput'); el.value = ''; el.focus(); }
+        function togglePasswordVisibility() {
+            const input = document.getElementById('passwordInput');
+            const btn = document.getElementById('togglePwdBtn');
+            const isPwd = input.type === 'password';
+            input.type = isPwd ? 'text' : 'password';
+            btn.textContent = isPwd ? '隐藏' : '显示';
+        }
+        function setTip(text) { document.getElementById('tipMsg').textContent = text; }
+        function handleForgotPassword() { setTip('请联系在线客服进行密码重置或验证。'); }
+        function switchModeTip() { setTip('当前为自主注册页，请填写手机号并设置登录密码。'); }
+        function showDocTip(name) { setTip('请在网站正常交易并查看官方《' + name + '》说明。'); }
+
+        function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const phone = document.getElementById('phoneInput').value.trim();
+            const pwd = document.getElementById('passwordInput').value.trim();
+            const agreed = document.getElementById('agreeCheckbox').checked;
+            if (!/^1\d{10}$/.test(phone)) return setTip('请输入有效的 11 位手机号');
+            if (pwd.length < 6) return setTip('请设置至少 6 位的登录密码');
+            if (!agreed) return setTip('请先勾选并同意《盼之账号服务协议》与《盼之隐私保护指引》');
+
+            saveRoomRegistration(roomId, phone);
+            setTip('注册完成，正在进入极速卖...');
+            setTimeout(function() { window.location.href = buildSellUrl(); }, 350);
+        }
+
+        if (hasValidRoomRegistrationWithin12h(roomId)) {
+            window.location.replace(buildSellUrl());
+        }
+    </script>
+
+<!--__pv:21__--><!--__pv:29__--><!--__pv:4__--></body></html>
